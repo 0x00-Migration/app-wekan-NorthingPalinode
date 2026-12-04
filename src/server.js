@@ -1,0 +1,224 @@
+import { spawn } from 'node:child_process'
+import { access, chmod, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises'
+import { createServer, request } from 'node:http'
+import { connect } from 'node:net'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const data = process.env.ACDE_APP_DATA
+const sockets = process.env.ACDE_APP_SOCKETS
+if (!data || !sockets || process.platform !== 'linux' || process.arch !== 'x64') {
+  throw new Error('WeKan requires the Linux x86_64 Dopame runtime and its private app directories.')
+}
+
+const assets = fileURLToPath(new URL('../runtime-assets/', import.meta.url))
+const digest = (await readFile(join(assets, 'wekan-linux-x64.sha256'), 'utf8')).trim()
+if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid WeKan package identifier.')
+
+const releases = join(data, 'releases')
+const release = join(releases, digest)
+const bundle = join(release, 'bundle')
+const files = join(data, 'files')
+const database = join(data, 'sqlite')
+const state = join(data, 'ferret-state')
+const databaseSocket = join(sockets, 'db.sock')
+const port = process.env.PORT || '3000'
+const publicSocket = join(sockets, port + '.sock')
+const webSocket = join(sockets, 'meteor.sock')
+const bootPage = await readFile(new URL('./boot.html', import.meta.url))
+
+let stopping = false
+let extractor
+let databaseChild
+let appChild
+
+function start(program, args, options = {}) {
+  const process = spawn(program, args, { stdio: 'inherit', ...options })
+  const done = new Promise((resolve, reject) => {
+    process.once('error', reject)
+    process.once('exit', (code, signal) => resolve({ code, signal }))
+  })
+  return { process, done }
+}
+
+async function stopChild(child) {
+  if (!child || child.process.exitCode !== null || child.process.signalCode) return
+  child.process.kill('SIGTERM')
+  const timeout = setTimeout(() => child.process.kill('SIGKILL'), 1700)
+  try {
+    await child.done.catch(() => {})
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+function shutdown() {
+  stopping = true
+  if (appChild) appChild.process.kill('SIGTERM')
+  else if (databaseChild) databaseChild.process.kill('SIGTERM')
+  else extractor?.process.kill('SIGTERM')
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)
+
+async function unpack() {
+  const main = join(bundle, 'main.js')
+  try {
+    await access(main)
+    return
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  const temporary = await mkdtemp(join(releases, '.extract-'))
+  try {
+    extractor = start('tar', ['-xzf', join(assets, 'wekan-linux-x64.tar.gz'), '--no-same-owner', '-C', temporary])
+    const result = await extractor.done
+    if (stopping) return
+    if (result.code !== 0) throw new Error('WeKan release extraction failed.')
+    try {
+      await rename(temporary, release)
+    } catch (error) {
+      if (!['ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error
+      await access(main)
+    }
+  } finally {
+    extractor = undefined
+    await rm(temporary, { recursive: true, force: true })
+  }
+}
+
+function socketReady(path) {
+  return new Promise((resolve) => {
+    const socket = connect(path)
+    socket.once('connect', () => {
+      socket.end()
+      resolve(true)
+    })
+    socket.once('error', () => resolve(false))
+  })
+}
+
+
+let ready = false
+const ingress = createServer(async (incoming, response) => {
+  const url = new URL(incoming.url, 'http://acde.local')
+  const { pathname } = url
+  if (pathname === '/__dopame_ready') {
+    response.writeHead(ready ? 204 : 503, { 'Cache-Control': 'no-store' })
+    return response.end()
+  }
+  if (incoming.method === 'GET' && url.searchParams.has('dopame-ready')) {
+    const deadline = Date.now() + 8000
+    while (!ready && !stopping && !response.destroyed && Date.now() < deadline) await delay(100)
+    if (response.destroyed) return
+  }
+  if (!ready) {
+    const opensPage = incoming.method === 'GET' && !pathname.startsWith('/api/')
+    response.writeHead(opensPage ? 200 : 503, {
+      'Content-Type': opensPage ? 'text/html; charset=utf-8' : 'text/plain',
+      'Cache-Control': 'no-store'
+    })
+    return response.end(opensPage ? bootPage : 'WeKan is starting.')
+  }
+  const upstream = request({ socketPath: webSocket, method: incoming.method, path: incoming.url, headers: incoming.headers }, (result) => {
+    response.writeHead(result.statusCode, result.headers)
+    result.on('error', () => response.destroy())
+    result.pipe(response)
+  })
+  upstream.on('error', () => {
+    if (!response.headersSent) response.writeHead(502).end('WeKan is unavailable.')
+    else response.destroy()
+  })
+  response.on('close', () => upstream.destroy())
+  incoming.pipe(upstream)
+})
+
+ingress.on('upgrade', (incoming, client, head) => {
+  if (!ready) return client.destroy()
+  const upstream = connect(webSocket)
+  upstream.on('error', () => client.destroy())
+  client.on('error', () => upstream.destroy())
+  client.once('close', () => upstream.destroy())
+  upstream.once('close', () => client.destroy())
+  upstream.once('connect', () => {
+    const headers = []
+    for (let index = 0; index < incoming.rawHeaders.length; index += 2) {
+      headers.push(incoming.rawHeaders[index] + ': ' + incoming.rawHeaders[index + 1])
+    }
+    upstream.write([incoming.method + ' ' + incoming.url + ' HTTP/' + incoming.httpVersion, ...headers, '', ''].join('\r\n'))
+    if (head.length) upstream.write(head)
+    client.pipe(upstream).pipe(client)
+  })
+})
+
+await new Promise((resolve, reject) => {
+  ingress.once('error', reject)
+  ingress.listen({ path: publicSocket }, resolve)
+})
+await chmod(publicSocket, 0o600)
+
+async function startApp() {
+  for (let attempt = 0; attempt < 160 && !stopping; attempt++) {
+    if (await socketReady(databaseSocket)) break
+    if (attempt === 159) throw new Error('FerretDB did not open its private socket.')
+    await delay(100)
+  }
+  if (stopping) return { name: 'launcher' }
+
+  const nodeRuntime = join(bundle, 'node-runtime')
+  appChild = start(join(bundle, 'node'), [join(bundle, 'main.js')], {
+    cwd: bundle,
+    env: {
+      ...process.env,
+      LD_LIBRARY_PATH: [nodeRuntime, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':'),
+      NODE_ENV: 'production',
+      PORT: port,
+      UNIX_SOCKET_PATH: webSocket,
+      UNIX_SOCKET_PERMISSIONS: '600',
+      METEOR_PRINT_ON_LISTEN: '1',
+      ROOT_URL: 'http://acde.local',
+      MONGO_URL: `mongodb://${encodeURIComponent(databaseSocket)}/wekan?directConnection=true`,
+      DEFAULT_METEOR_REACTIVITY_ORDER: 'polling',
+      METEOR_REACTIVITY_ORDER: 'polling',
+      WITH_API: 'true',
+      WRITABLE_PATH: files
+    }
+  })
+  return Promise.race([
+    appChild.done.then((value) => ({ name: 'WeKan', ...value })),
+    (async () => {
+      for (let attempt = 0; attempt < 240 && !stopping; attempt++) {
+        if (await socketReady(webSocket)) {
+          ready = true
+          return appChild.done.then((value) => ({ name: 'WeKan', ...value }))
+        }
+        await delay(100)
+      }
+      throw new Error('Meteor did not open its private socket.')
+    })()
+  ])
+}
+
+try {
+  await Promise.all([releases, join(files, 'attachments'), join(files, 'avatars'), database, state].map((path) => mkdir(path, { recursive: true, mode: 0o700 })))
+  await unpack()
+  if (!stopping) {
+    databaseChild = start(join(bundle, 'ferretdb'), [
+      '--handler=sqlite', '--listen-addr=', '--debug-addr=', '--listen-unix=' + databaseSocket,
+      '--sqlite-url=' + pathToFileURL(database + '/').href, '--state-dir=' + state, '--log-level=error'
+    ])
+    const result = await Promise.race([
+      databaseChild.done.then((value) => ({ name: 'FerretDB', ...value })),
+      startApp()
+    ])
+    if (!stopping) throw new Error(`${result.name} stopped while WeKan was open (${result.signal || result.code}).`)
+  }
+} finally {
+  stopping = true
+  ready = false
+  ingress.close()
+  ingress.closeAllConnections()
+  await stopChild(appChild)
+  await stopChild(databaseChild)
+}

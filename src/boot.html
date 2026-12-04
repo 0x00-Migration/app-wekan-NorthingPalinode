@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeKan</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; }
+    main { padding: 24px; }
+    p { max-width: 360px; }
+  </style>
+  <script type="module" src="/dopame-bridge.js"></script>
+</head>
+<body>
+  <main>
+    <h1>WeKan</h1>
+    <p id="wekan-launch-status" role="status">Preparing the local board database…</p>
+    <button id="wekan-launch-retry" type="button" hidden>Retry</button>
+  </main>
+</body>
+</html>
