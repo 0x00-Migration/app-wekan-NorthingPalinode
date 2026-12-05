@@ -1,5 +1,9 @@
 import { open } from 'acde:open'
 import appWindow from 'acde:window'
+import { installActions } from './dopame-actions.js'
+import { openBoardTools } from './dopame-board-tools.js'
+import { installSemantics } from './dopame-semantics.js'
+import { currentBoardId, navigate } from './dopame-wekan.js'
 
 const starting = document.getElementById('wekan-launch-status')
 let destination = location.pathname + location.search + location.hash
@@ -13,16 +17,14 @@ appWindow.on('request', ({ kind, path }) => {
   const current = new URL(location.href)
   current.searchParams.delete('dopame-ready')
   if (target.href === current.href) return
-  const router = globalThis.FlowRouter || globalThis.Package?.['kadira:flow-router']?.FlowRouter
-  if (router?.go) router.go(destination)
-  else location.assign(target.href)
+  navigate(destination)
 })
 
 async function waitForDatabase() {
   const retry = document.getElementById('wekan-launch-retry')
   retry.hidden = true
   starting.textContent = 'Preparing the local board database…'
-  const expires = Date.now() + 60000
+  const expires = Date.now() + 180000
   while (Date.now() < expires) {
     try {
       const response = await fetch('/__dopame_ready', { cache: 'no-store' })
@@ -45,7 +47,10 @@ function openAnotherWindow() {
   return open('wekan', {
     kind: 'open-board',
     path: location.pathname + location.search + location.hash
-  }, { newWindow: true }).catch(() => globalThis.alert('Could not open another WeKan window.'))
+  }, { newWindow: true }).catch(() => {
+    const status = document.getElementById('dopame-board-status')
+    if (status) status.textContent = 'Could not open another WeKan window.'
+  })
 }
 
 function installBoardControls() {
@@ -55,12 +60,56 @@ function installBoardControls() {
       display: inline-flex; min-width: 36px; min-height: 32px;
       align-items: center; justify-content: center; position: relative; z-index: 1;
     }
-    #dopame-new-window {
-      color: inherit; font: inherit; border: 1px solid currentColor; border-radius: 4px;
-      background: transparent; cursor: pointer; padding: 4px 8px; white-space: nowrap;
+    #dopame-new-window, #dopame-board-tools {
+      color: inherit; font: inherit; border: 1px solid currentColor;
+      border-radius: 4px; background: transparent; margin-inline: 4px;
+      padding: 4px 9px; cursor: pointer; white-space: nowrap;
     }
-    #dopame-new-window:hover { background: #ffffff33; }
-    #dopame-new-window:focus-visible { outline: 2px solid currentColor; }
+    #dopame-new-window:focus-visible, #dopame-board-tools:focus-visible {
+      outline: 2px solid currentColor; outline-offset: 1px;
+    }
+    #dopame-board-status { font-size: 12px; }
+    #dopame-board-tools-dialog {
+      position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center;
+      background: #edf2f6; color: #17212a; line-height: 1.5; pointer-events: auto;
+    }
+    body:has(> #dopame-board-tools-dialog) > :not(#dopame-board-tools-dialog),
+    body:has(> #dopame-board-tools-dialog) > :not(#dopame-board-tools-dialog) * {
+      visibility: hidden !important; pointer-events: none !important;
+    }
+    #dopame-board-tools-dialog section {
+      width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 40px);
+      overflow: auto; box-sizing: border-box; padding: 24px; border-radius: 10px;
+      background: #fff; border: 1px solid #cbd5df; box-shadow: 0 10px 35px #17212a1a;
+    }
+    #dopame-board-tools-dialog header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: static; padding: 0; background: transparent; color: inherit;
+    }
+    #dopame-board-tools-dialog h2 { margin: 0; color: inherit; }
+    #dopame-board-tools-dialog nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+    #dopame-board-tools-dialog button, #dopame-board-tools-dialog select,
+    #dopame-board-tools-dialog input[type=number] {
+      margin: 0 8px 8px 0; padding: 6px 10px; border: 1px solid #9baaba;
+      border-radius: 5px; background: #fff; color: #17212a; font: inherit;
+    }
+    #dopame-board-tools-dialog button[aria-pressed=true] {
+      background: #164562; color: #fff; border-color: #164562;
+    }
+    #dopame-board-tools-dialog button:focus-visible, #dopame-board-tools-dialog a:focus-visible,
+    #dopame-board-tools-dialog input:focus-visible, #dopame-board-tools-dialog select:focus-visible {
+      outline: 2px solid #176898; outline-offset: 2px;
+    }
+    #dopame-board-tools-dialog label { display: block; cursor: default; color: inherit; }
+    #dopame-board-tools-dialog label select, #dopame-board-tools-dialog label input[type=number] { margin-left: 8px; }
+    #dopame-board-tools-dialog input[type=checkbox] {
+      appearance: auto; display: inline-block !important; position: static !important;
+      width: 16px; min-width: 16px; height: 16px; min-height: 16px; padding: 0;
+      margin: 0 8px 0 0; opacity: 1 !important; visibility: visible !important; vertical-align: middle;
+    }
+    #dopame-board-tools-dialog table { width: 100%; border-collapse: collapse; }
+    #dopame-board-tools-dialog th, #dopame-board-tools-dialog td { text-align: left; padding: 7px; border-bottom: 1px solid #dce3ea; }
+    #dopame-board-tools-dialog a { color: #164562; text-decoration: underline; }
     #dopame-confirm {
       position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center;
       background: #161c24bc; color: #17212a;
@@ -77,18 +126,34 @@ function installBoardControls() {
     #dopame-confirm button { padding: 6px 12px; cursor: pointer; }
   `
   document.head.append(styles)
-  function addWindowButton() {
+  function addBoardButtons() {
     const header = document.querySelector('.header-quick-access-end')
-    if (!header || document.getElementById('dopame-new-window')) return
+    if (!header) return
+    const currentTools = document.getElementById('dopame-board-tools')
+    if (currentTools) {
+      currentTools.hidden = !currentBoardId()
+      return
+    }
     const button = document.createElement('button')
     button.type = 'button'
     button.id = 'dopame-new-window'
     button.textContent = 'New window'
     button.addEventListener('click', openAnotherWindow)
-    header.prepend(button)
+
+    const tools = document.createElement('button')
+    tools.type = 'button'
+    tools.id = 'dopame-board-tools'
+    tools.textContent = 'Board tools'
+    tools.hidden = !currentBoardId()
+    tools.addEventListener('click', () => openBoardTools(tools))
+
+    const status = document.createElement('span')
+    status.id = 'dopame-board-status'
+    status.setAttribute('role', 'status')
+    header.prepend(tools, button, status)
   }
-  new MutationObserver(addWindowButton).observe(document.body, { childList: true, subtree: true })
-  addWindowButton()
+  new MutationObserver(addBoardButtons).observe(document.body, { childList: true, subtree: true })
+  addBoardButtons()
 
   appWindow.setMenus([{
     id: 'board',
@@ -136,4 +201,7 @@ if (starting) {
   if (address.searchParams.delete('dopame-ready')) history.replaceState(null, '', address.href)
   globalThis.dopameConfirm = confirmInPage
   installBoardControls()
+  installSemantics()
+  // Earlier desktop releases can still open WeKan without the action API.
+  import('acde:actions').then(({ actions }) => installActions(actions), () => {})
 }

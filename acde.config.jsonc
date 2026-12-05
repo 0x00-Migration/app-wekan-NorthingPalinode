@@ -6,13 +6,961 @@
   "icon": "upstream/meta/icons/wekan-128.svg",
   "entry": "/",
   "framework": "none",
-  "size": [1260, 860],
+  "size": [
+    1260,
+    860
+  ],
   "multiple": true,
-  "capabilities": { "open": ["wekan"] },
-  "requests": ["open-board"],
+  "capabilities": {
+    "open": [
+      "wekan"
+    ]
+  },
+  "requests": [
+    "open-board"
+  ],
   "backend": {
     "entry": "src/server.js",
     "port": 3000,
-    "files": ["src/boot.html", "runtime-assets/wekan-linux-x64.tar.gz", "runtime-assets/wekan-linux-x64.sha256"]
-  }
+    "files": [
+      "src/boot.html",
+      "runtime-assets/wekan-linux-x64.tar.gz",
+      "runtime-assets/wekan-linux-x64.sha256"
+    ]
+  },
+  "actions": [
+    {
+      "name": "list_wekan_boards",
+      "description": "List active WeKan boards where the signed-in account is a member. Returns each board ID and title.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "boards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "boardId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "boardId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "boards"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "create_wekan_board",
+      "description": "Create a private board with a title and return its ID and default swimlane ID. Requires a signed-in account.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "swimlaneId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "boardId",
+          "swimlaneId",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "read_wekan_board",
+      "description": "Read an active board's lists, cards, swimlanes and labels. Resolve IDs with list_wekan_boards first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "boardId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "listId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "cards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "cardId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "labelIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "cardId",
+                      "title",
+                      "labelIds"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "listId",
+                "title",
+                "cards"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "swimlanes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "swimlaneId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "swimlaneId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "labelId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "labelId",
+                "name",
+                "color"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "boardId",
+          "title",
+          "lists",
+          "swimlanes",
+          "labels"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "create_wekan_list",
+      "description": "Add a list to an active board. Use the default swimlane or supply a swimlane ID returned by read_wekan_board.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "swimlaneId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "boardId",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "listId",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "create_wekan_card",
+      "description": "Create a card in the selected active list and return the saved card's ID and current placement. Resolve the list with read_wekan_board.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "boardId",
+          "listId",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          }
+        },
+        "required": [
+          "cardId",
+          "boardId",
+          "listId",
+          "title",
+          "dueAt",
+          "labelIds"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "move_wekan_card",
+      "description": "Move an active card to the top of another list on the same board and return its saved position. Open a second window of the board to observe live synchronization.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "destinationListId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "cardId",
+          "destinationListId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          }
+        },
+        "required": [
+          "cardId",
+          "boardId",
+          "listId",
+          "title",
+          "dueAt",
+          "labelIds"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "set_wekan_card_due_date",
+      "description": "Set an active card's due date and return its saved value. Pass an ISO 8601 date and time with an explicit timezone, such as 2026-12-11T09:00:00+08:00.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "dueAt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          }
+        },
+        "required": [
+          "cardId",
+          "dueAt"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          }
+        },
+        "required": [
+          "cardId",
+          "boardId",
+          "listId",
+          "title",
+          "dueAt",
+          "labelIds"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "create_wekan_label",
+      "description": "Create a named label or return the existing label of the same name and color. Requires board administration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "green",
+              "yellow",
+              "orange",
+              "red",
+              "purple",
+              "blue"
+            ]
+          }
+        },
+        "required": [
+          "boardId",
+          "name",
+          "color"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "labelId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "labelId",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "label_wekan_card",
+      "description": "Add an existing label from this board to an active card. Retains the card's other labels and returns the saved label IDs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "labelId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "cardId",
+          "labelId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          }
+        },
+        "required": [
+          "cardId",
+          "boardId",
+          "listId",
+          "title",
+          "dueAt",
+          "labelIds"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "add_wekan_card_checklist",
+      "description": "Create a named checklist with one to twenty items on an active card.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "cardId",
+          "title",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "checklistId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "checklistId",
+          "title",
+          "itemCount"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "add_wekan_card_comment",
+      "description": "Post a comment using the signed-in account on an active card. Returns the ID of the posted comment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "cardId",
+          "comment"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "commentId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "read_wekan_card",
+      "description": "Read an active card's saved list, due date, labels, checklists, comments and attachment names.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "cardId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "listId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "labelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,80}$"
+            }
+          },
+          "checklists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "finished": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "finished"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commentId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "commentId",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "attachmentId",
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "cardId",
+          "boardId",
+          "listId",
+          "title",
+          "dueAt",
+          "labelIds",
+          "checklists",
+          "comments",
+          "attachments"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "open_wekan_board",
+      "description": "Open a board by ID. Set newWindow to true to open a separate Dopame window for the same board and the same signed-in account.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "newWindow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "boardId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "boardId",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "filter_wekan_board_by_label",
+      "description": "Apply WeKan's label filter in the current window and return matching active cards. Pass a label ID from read_wekan_board.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "labelId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "boardId",
+          "labelId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "boardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "labelName": {
+            "type": "string"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cardId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,80}$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cardId",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "boardId",
+          "labelName",
+          "cards"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    }
+  ]
 }

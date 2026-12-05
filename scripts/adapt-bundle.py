@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import re
 import shutil
 import stat
 import sys
@@ -51,7 +52,7 @@ def add_desktop_module(bundle):
     boilerplate.write_text(replace_once(text, web_head, with_module))
 
 
-def adapt_confirmations(bundle):
+def adapt_client(bundle):
     client = bundle / "programs/web.browser"
     manifest_path = client / "program.json"
     manifest = json.loads(manifest_path.read_text())
@@ -75,6 +76,20 @@ def adapt_confirmations(bundle):
         text, 'confirm(nV.K.__("delete-all-notifications-confirm"))',
         '(yield globalThis.dopameConfirm(nV.K.__("delete-all-notifications-confirm")))',
     )
+    # Reuse WeKan's actual filter state. Query parameters are only read on
+    # initial board entry, so changing the URL on the same board is insufficient.
+    filter_registration = 'ae.providers.register({id:"wekan.date-recency"'
+    expose_filter = (
+        'globalThis.dopameApplyLabelFilter=(labelId)=>{ae.reset();ae.labelIds.add(labelId)};'
+    )
+    text = replace_once(text, filter_registration, expose_filter + filter_registration)
+
+    # The upstream Gantt styles are embedded twice in the common client JS.
+    # Keep its font fallback offline even before a board or chart is opened.
+    pattern = r'@font-face\{font-family:Inter;[^{}]*src:url\(https://fonts\.gstatic\.com/s/inter/v20/[^)]+\)[^{}]*\}'
+    text, removed = re.subn(pattern, "", text)
+    if removed != 12:
+        raise ValueError(f"Expected 12 remote Inter font declarations, got {removed}")
     content = text.encode()
     hashed = hashlib.sha1(content).hexdigest()
     app_name = hashed + ".js"
@@ -93,4 +108,4 @@ if __name__ == "__main__":
     destination = Path(sys.argv[2])
     unpack(Path(sys.argv[1]), destination)
     add_desktop_module(destination / "bundle")
-    adapt_confirmations(destination / "bundle")
+    adapt_client(destination / "bundle")
