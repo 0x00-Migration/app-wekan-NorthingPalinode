@@ -26,6 +26,44 @@ function summary(card) {
   }
 }
 
+const maxAttachmentBytes = 256 * 1024
+const maxAttachmentBase64Length = Math.ceil(maxAttachmentBytes / 3) * 4
+
+function validateImage(filename, base64, mimeType) {
+  const name = text(filename, 120)
+  if (mimeType !== 'image/png' && mimeType !== 'image/jpeg') {
+    throw new Error('Only PNG and JPEG attachments are supported by this action.')
+  }
+  const extension = mimeType === 'image/png' ? /\.png$/i : /\.jpe?g$/i
+  if (/[/\\\x00-\x1f\x7f]/.test(name) || !extension.test(name)) {
+    throw new Error('Use a filename with the matching .png, .jpg or .jpeg extension, without a directory.')
+  }
+  if (typeof base64 !== 'string' || !base64.length || base64.length > maxAttachmentBase64Length) {
+    throw new Error('Provide a base64 image up to 256 KiB.')
+  }
+  let bytes
+  try {
+    bytes = atob(base64)
+  } catch {
+    throw new Error('Provide standard base64 without a data URL prefix.')
+  }
+  if (btoa(bytes) !== base64 || bytes.length > maxAttachmentBytes) {
+    throw new Error('Provide standard base64 for an image up to 256 KiB.')
+  }
+  const matchesType = mimeType === 'image/png'
+    ? bytes.startsWith('\x89PNG\r\n\x1a\n') && bytes.slice(12, 16) === 'IHDR'
+    : bytes.startsWith('\xff\xd8\xff') && bytes.endsWith('\xff\xd9')
+  if (!matchesType) throw new Error('The image bytes do not match the declared PNG or JPEG type.')
+  return name
+}
+
+async function cardAttachments(card, signal) {
+  const attachments = await api(boardPath(card.boardId) + '/attachments', { signal })
+  return attachments.filter(file => file.cardId === card._id).map(file => ({
+    attachmentId: file.attachmentId, name: file.attachmentName, type: file.attachmentType || ''
+  }))
+}
+
 export function installActions(actions) {
   register(actions, 'list_wekan_boards', async (_, signal) => {
     const userId = sessionUser()
@@ -136,12 +174,30 @@ export function installActions(actions) {
     return { commentId: created._id }
   })
 
+  register(actions, 'add_wekan_card_attachment', async ({ cardId, filename, base64, mimeType }, signal) => {
+    const fileName = validateImage(filename, base64, mimeType)
+    const card = await readCard(cardId, signal)
+    const created = await api('attachment/upload', {
+      method: 'POST',
+      body: {
+        cardId: card._id, boardId: card.boardId, listId: card.listId, swimlaneId: card.swimlaneId,
+        fileName, fileType: mimeType, fileData: base64
+      },
+      signal
+    })
+    if (!created.success) throw new Error('WeKan could not save the attachment.')
+    const attachmentId = entityId(created.attachmentId)
+    const attachment = (await cardAttachments(card, signal)).find(file => file.attachmentId === attachmentId)
+    if (!attachment) throw new Error('WeKan did not confirm the attachment. Refresh the card before retrying.')
+    return attachment
+  })
+
   register(actions, 'read_wekan_card', async ({ cardId }, signal) => {
     const card = await readCard(cardId, signal)
     const path = cardDetailsPath(card.boardId, cardId)
     const [comments, attachments] = await Promise.all([
       api(path + '/comments', { signal }),
-      api(boardPath(card.boardId) + '/attachments', { signal })
+      cardAttachments(card, signal)
     ])
     return {
       ...summary(card),
@@ -150,9 +206,7 @@ export function installActions(actions) {
         items: (checklist.items || []).map(item => ({ title: item.title, finished: Boolean(item.isFinished) }))
       })),
       comments: comments.map(comment => ({ commentId: comment._id, text: comment.comment || comment.text || '' })),
-      attachments: attachments.filter(file => file.cardId === cardId).map(file => ({
-        attachmentId: file.attachmentId, name: file.attachmentName, type: file.attachmentType || ''
-      }))
+      attachments
     }
   })
 

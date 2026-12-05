@@ -4,9 +4,9 @@
 
 ## 安装与首次使用
 
-1. 使用 **Linux x86_64 Dopame OS**。在提交仓库的 Actions 构建产物中下载 `package-<提交 SHA>`。下载独立验收包时，文件名为 `WeKan-Dopame-linux-x64.tar`。
+1. 赛事从提交仓库重新构建 `.acde/` 安装包。自行安装时，可使用同一提交的 Actions 构建产物 `package-<提交 SHA>`。目标平台为 **Linux x86_64 Dopame OS**。
 2. 用文件管理器解压，把含有 `package.json`、`web/`、`backend/` 的目录命名为 `wekan`，放进主目录下的 `.local/share/acde/packages/`。文件管理器需要显示隐藏文件夹。目录最终应为 `~/.local/share/acde/packages/wekan/package.json`。
-3. 从应用列表打开 **WeKan**。若桌面在复制包之前已经打开，重新登录 Dopame 后再打开应用。首次启动会在应用数据目录解包并初始化 SQLite。看到 **Preparing the local board database…** 时等待登录页出现。
+3. 从应用列表打开 **WeKan**。若桌面在复制包之前已经打开，重新登录 Dopame 后再打开应用。首次启动会在应用数据目录解包并初始化 SQLite。看到 **Preparing the local board database…** 时等待登录页出现。首次初始化取决于设备速度，启动页最长等待 3 分钟。
 4. 在 **Register** 填入用户名、邮箱格式的地址和密码。使用本地测试地址（例如 `qa@example.test`）即可完成验收，无需设置邮件服务。随后可以用同一个用户名和密码登录。
 
 安装包已包含 Node.js、FerretDB、SQLite 以及原生模块。在 Dopame OS 中使用预构建包无需运行终端命令。更新时替换 `packages/wekan` 目录。账号、看板和附件位于 Dopame 的应用数据目录，检查点位于该用户的 WeKan 页面存储中。
@@ -23,20 +23,40 @@
 
 ## 总管能操作
 
-可以把上面五步交给总管。Dopame 适配为建板、建列、建卡、卡片菜单、标签、截止日期、清单、评论、图片上传和筛选提供可读的控件名称。移动卡片可用 **Board tools → Move card**，其中有 **Card to move**、**Destination list** 和 **Move selected card**。给总管一张实际存在的测试图片，方便核对上传后的缩略图。
+本地账号先由评审在 WeKan 准备并登录。其余任务使用下列应用动作执行。两窗测试时，在同一看板打开第二个窗口，再由评审观察变更是否自动出现。上传后由评审核对卡片缩略图，并在关闭所有 WeKan 窗口重开后确认持久化。手工操作入口见上面的核心功能清单。
 
 ## 总管能调用
 
-应用在 [acde.config.jsonc](acde.config.jsonc) 中声明动作名称、参数、输出和写入风险。动作使用当前 WeKan 会话及上游权限。先在 WeKan 登录。总管侧的调用和写入审批需要评测桌面提供动作接口。
+[动作声明](acde.config.jsonc) 包含参数、返回值和写入风险。动作使用当前 WeKan 会话和上游权限。正式调用与审批由评测桌面控制。以下示例中的 B、L1、L2、C、U 和 T 分别用前置动作返回的看板、两个列表、目标卡、对照卡和标签 ID 替换。
 
-| 验收流程 | 动作和成功条件 |
-| --- | --- |
-| 建板、建列、新建及移动卡片 | `create_wekan_board`、`create_wekan_list`、`create_wekan_card`、`move_wekan_card`。用 `read_wekan_board` 读回目标列。 |
-| 两窗实时同步 | `open_wekan_board` 打开同一看板，再调用一次并传 `newWindow: true`。用创建或移动动作改一张卡，两个窗口应显示同一结果。 |
-| 卡片字段与评论 | `create_wekan_label`、`label_wekan_card`、`set_wekan_card_due_date`、`add_wekan_card_checklist` 和 `add_wekan_card_comment`。用 `read_wekan_card` 读回。图片通过界面上传，读取动作列出附件名称。 |
-| 按标签筛选 | 用 `read_wekan_board` 查标签 ID，再调用 `filter_wekan_board_by_label`。结果返回命中的卡，当前窗口使用 WeKan 的标签筛选打开看板。 |
+| 动作 | 对应核心任务 | 测试数据与预期结果 |
+| --- | --- | --- |
+| `list_wekan_boards` | 2、3，定位验收看板 | 创建测试看板后传 `{}`，返回包含「验收板」及其 B。 |
+| `create_wekan_board` | 2，建看板 | `{"title":"验收板"}` 返回 B 和默认泳道 ID，新板为私有。 |
+| `read_wekan_board` | 2、3、5，读回看板 | `{"boardId":"B"}` 返回列表、卡片、标签和泳道。移卡后 C 只在 L2。 |
+| `create_wekan_list` | 2，建列表 | `{"boardId":"B","title":"待处理"}` 返回 L1，再以「已验证」建 L2。 |
+| `create_wekan_card` | 2、3，建卡和双窗同步 | `{"boardId":"B","listId":"L1","title":"验收卡"}` 返回 C，再建「对照卡」U。第二窗已打开时，新卡自动出现。 |
+| `move_wekan_card` | 2、3，移卡和双窗同步 | `{"cardId":"C","destinationListId":"L2"}` 返回 L2，两窗都把 C 显示在「已验证」。 |
+| `set_wekan_card_due_date` | 4，设置截止日期 | `{"cardId":"C","dueAt":"2026-12-11T09:00:00+08:00"}` 返回 `2026-12-11T01:00:00.000Z`。 |
+| `create_wekan_label` | 4、5，创建标签 | `{"boardId":"B","name":"验收标签","color":"blue"}` 返回标签 T。 |
+| `label_wekan_card` | 4、5，贴标签 | `{"cardId":"C","labelId":"T"}` 返回包含 T 的 `labelIds`。U 保持无此标签。 |
+| `add_wekan_card_checklist` | 4，新增清单 | `{"cardId":"C","title":"交付检查","items":["检查安装","确认同步"]}` 返回清单 ID 和 `itemCount: 2`。 |
+| `add_wekan_card_comment` | 4，新增评论 | `{"cardId":"C","comment":"双窗验收通过"}` 返回评论 ID，随后可读回原文。 |
+| `add_wekan_card_attachment` | 4，上传图片 | 传 C、文件名 `qa.png`、下方 48×32 PNG 的 Base64 和 `image/png`。返回 `attachmentId`，卡片附件中出现可预览的缩略图。 |
+| `read_wekan_card` | 2、4，核对卡片内容 | `{"cardId":"C"}` 返回 L2、T、截止日期、两个清单项、评论及同一 `attachmentId`。重开后再次读回。 |
+| `open_wekan_board` | 3，打开第二窗 | 先传 `{"boardId":"B"}` 打开看板，再传 `{"boardId":"B","newWindow":true}`。两个窗口显示同一看板。 |
+| `filter_wekan_board_by_label` | 5，只看指定标签 | `{"boardId":"B","labelId":"T"}` 返回 C，当前看板隐藏没有 T 的 U。 |
 
-总管可以用 `list_wekan_boards` 获取当前账号加入的看板 ID。开发态可通过 `acdev action wekan <动作名> '<JSON 参数>'` 调用这些动作。
+开发态示例
+
+```sh
+acdev action wekan create_wekan_board '{"title":"验收板"}'
+acdev action wekan list_wekan_boards '{}'
+acdev action wekan add_wekan_card_attachment '{"cardId":"CARD_ID","filename":"qa.png","mimeType":"image/png","base64":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAN0lEQVR4nO3OQQ0AMAgEMKTgD1sTOhccjyYV0Op5p1R8ICQkJJQeCAkJCaUHQkJCQumBkJDQsg9fhBpq30LlfwAAAABJRU5ErkJggg=="}'
+acdev action wekan read_wekan_card '{"cardId":"CARD_ID"}'
+```
+
+图片动作接收最多 256 KiB 的 PNG 或 JPEG。`base64` 是标准 Base64 字符串。账号注册和登录通过 WeKan 的界面完成。
 
 ## 新功能
 
@@ -60,21 +80,21 @@
 ## 已知限制
 
 - 发行包仅支持 Dopame OS 的 Linux x86_64 桌面。应用为本机使用，两个窗口共享账号和后端。
+- 构建使用 acdev 1.2.3。已验证 acdev 2.0.7 原生构建器会拒绝后端的子进程接口，赛事工作流固定使用 1.2.3。
 - 邮件邀请、密码邮件、外部账号登录及跨设备部署需要各自的服务配置。比赛核心流程可离线使用。
 - 看板工具使用上游会话权限。上游仅允许查看分配给自己的卡时，整板工具和整板读取动作可能拒绝访问。检查点只存于当前 Dopame 用户的应用页面存储。
 
 ## 从源码构建
 
-Linux x86_64 构建机需要 Bun 1.4.5、acdev 1.2.3、Python 3、Git、curl、tar 和 gzip。工具链版本、下载校验和和构建产物见 [GitHub Actions 工作流](.github/workflows/check.yml)。
+Linux x86_64 构建机需要 Bun 1.4.5、acdev 1.2.3、Python 3、curl、tar、gzip 和 util-linux（`flock`）。工具链版本、下载校验和和构建产物见 [GitHub Actions 工作流](.github/workflows/check.yml)。
 
 ```sh
-git submodule update --init
 bun install --frozen-lockfile
-bun run stage
 acdev check --platform linux
 acdev build
 bun run test
 ```
 
-- `.acde/` 是安装包目录。测试在临时数据目录冷启动包内服务，验证私有套接字、SQLite 和打过补丁的客户端。
+- `bun install --frozen-lockfile` 的 `postinstall` 下载并校验固定版本的 WeKan 发行包，生成 `runtime-assets/`。再次安装会校验已有资源并复用。Git 检出时会尝试补齐上游子模块，从源码归档构建也只需要已校验的发行包和仓库中的图标。
+- `.acde/` 是安装包目录。构建完成后可运行 `bun run test`，在临时目录验证冷启动、私有套接字、SQLite 和打过补丁的客户端。
 - 使用 Codex 开发适配层、打包及验证。Node 和 FerretDB 许可证随包分发。 [Node.js 26.13.1](https://github.com/nodejs/node/tree/v26.13.1) · [FerretDB v1.116.0](https://github.com/wekan/FerretDB/releases/tag/v1.116.0)

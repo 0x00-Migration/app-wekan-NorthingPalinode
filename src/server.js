@@ -100,6 +100,10 @@ function socketReady(path) {
 }
 
 
+const navigationWaitMs = 60_000
+const databaseWaitMs = 45_000
+const meteorWaitMs = 90_000
+
 let ready = false
 const ingress = createServer(async (incoming, response) => {
   const url = new URL(incoming.url, 'http://acde.local')
@@ -109,7 +113,7 @@ const ingress = createServer(async (incoming, response) => {
     return response.end()
   }
   if (incoming.method === 'GET' && url.searchParams.has('dopame-ready')) {
-    const deadline = Date.now() + 8000
+    const deadline = Date.now() + navigationWaitMs
     while (!ready && !stopping && !response.destroyed && Date.now() < deadline) await delay(100)
     if (response.destroyed) return
   }
@@ -158,12 +162,17 @@ await new Promise((resolve, reject) => {
 })
 await chmod(publicSocket, 0o600)
 
-async function startApp() {
-  for (let attempt = 0; attempt < 160 && !stopping; attempt++) {
-    if (await socketReady(databaseSocket)) break
-    if (attempt === 159) throw new Error('FerretDB did not open its private socket.')
+async function waitForSocket(path, timeout, service) {
+  const deadline = Date.now() + timeout
+  while (!stopping) {
+    if (await socketReady(path)) return
+    if (Date.now() >= deadline) throw new Error(service + ' did not open its private socket.')
     await delay(100)
   }
+}
+
+async function startApp() {
+  await waitForSocket(databaseSocket, databaseWaitMs, 'FerretDB')
   if (stopping) return { name: 'launcher' }
 
   const nodeRuntime = join(bundle, 'node-runtime')
@@ -185,19 +194,13 @@ async function startApp() {
       WRITABLE_PATH: files
     }
   })
-  return Promise.race([
-    appChild.done.then((value) => ({ name: 'WeKan', ...value })),
-    (async () => {
-      for (let attempt = 0; attempt < 240 && !stopping; attempt++) {
-        if (await socketReady(webSocket)) {
-          ready = true
-          return appChild.done.then((value) => ({ name: 'WeKan', ...value }))
-        }
-        await delay(100)
-      }
-      throw new Error('Meteor did not open its private socket.')
-    })()
-  ])
+  // Observe startup and child exit together. A failed child must not wait out the timer.
+  const exited = appChild.done.then((value) => ({ name: 'WeKan', ...value }))
+  const startup = await Promise.race([exited, waitForSocket(webSocket, meteorWaitMs, 'Meteor')])
+  if (startup) return startup
+  if (stopping) return { name: 'launcher' }
+  ready = true
+  return exited
 }
 
 try {

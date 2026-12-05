@@ -3,7 +3,7 @@
   "type": "app",
   "id": "wekan",
   "label": "WeKan",
-  "icon": "upstream/meta/icons/wekan-128.svg",
+  "icon": "assets/wekan-128.svg",
   "entry": "/",
   "framework": "none",
   "size": [
@@ -11,6 +11,7 @@
     860
   ],
   "multiple": true,
+  "heapMb": 1024,
   "capabilities": {
     "open": [
       "wekan"
@@ -711,6 +712,67 @@
         },
         "required": [
           "commentId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "add_wekan_card_attachment",
+      "description": "Attach a PNG or JPEG of up to 256 KiB to an active WeKan card. Pass standard base64 without a data URL prefix. Returns the stored attachment ID, filename and MIME type.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "base64": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 349528
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg"
+            ]
+          }
+        },
+        "required": [
+          "cardId",
+          "filename",
+          "base64",
+          "mimeType"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachmentId",
+          "name",
+          "type"
         ],
         "additionalProperties": false
       },

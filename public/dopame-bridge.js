@@ -6,17 +6,24 @@ import { installSemantics } from './dopame-semantics.js'
 import { currentBoardId, navigate } from './dopame-wekan.js'
 
 const starting = document.getElementById('wekan-launch-status')
-let destination = location.pathname + location.search + location.hash
+function withoutReadyFlag(path) {
+  const url = new URL(path, location.origin)
+  url.searchParams.delete('dopame-ready')
+  return url
+}
+
+function route(url) {
+  return url.pathname + url.search + url.hash
+}
+
+let destination = route(withoutReadyFlag(location.href))
 
 appWindow.on('request', ({ kind, path }) => {
   if (kind !== 'open-board' || typeof path !== 'string') return
-  const target = new URL(path, location.origin)
+  const target = withoutReadyFlag(path)
   if (target.origin !== location.origin || target.pathname === '/boot.html') return
-  destination = target.pathname + target.search + target.hash
-  if (starting) return
-  const current = new URL(location.href)
-  current.searchParams.delete('dopame-ready')
-  if (target.href === current.href) return
+  destination = route(target)
+  if (starting || target.href === withoutReadyFlag(location.href).href) return
   navigate(destination)
 })
 
@@ -46,7 +53,7 @@ async function waitForDatabase() {
 function openAnotherWindow() {
   return open('wekan', {
     kind: 'open-board',
-    path: location.pathname + location.search + location.hash
+    path: route(withoutReadyFlag(location.href))
   }, { newWindow: true }).catch(() => {
     const status = document.getElementById('dopame-board-status')
     if (status) status.textContent = 'Could not open another WeKan window.'
@@ -152,7 +159,15 @@ function installBoardControls() {
     status.setAttribute('role', 'status')
     header.prepend(tools, button, status)
   }
-  new MutationObserver(addBoardButtons).observe(document.body, { childList: true, subtree: true })
+  let boardButtonsFrame
+  const observer = new MutationObserver(() => {
+    if (boardButtonsFrame !== undefined) return
+    boardButtonsFrame = requestAnimationFrame(() => {
+      boardButtonsFrame = undefined
+      addBoardButtons()
+    })
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
   addBoardButtons()
 
   appWindow.setMenus([{
@@ -198,7 +213,10 @@ if (starting) {
   waitForDatabase()
 } else {
   const address = new URL(location.href)
-  if (address.searchParams.delete('dopame-ready')) history.replaceState(null, '', address.href)
+  if (address.searchParams.has('dopame-ready')) {
+    address.searchParams.delete('dopame-ready')
+    history.replaceState(null, '', address.href)
+  }
   globalThis.dopameConfirm = confirmInPage
   installBoardControls()
   installSemantics()
