@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, openSync } from 'node:fs'
-import { access, chmod, link, mkdir, mkdtemp, open, readFile, rename, rm } from 'node:fs/promises'
+import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
 import { join } from 'node:path'
@@ -33,7 +33,9 @@ const databaseSocket = join(runtimeSocket, 'db.sock')
 const port = process.env.PORT || '3000'
 const publicSocket = join(sockets, port + '.sock')
 const ingressSocket = join(sockets, 'w.sock')
-const ingressKey = createHash('sha256').update(publicSocket).digest('hex')
+// Separate windows can use the same path inside distinct mount namespaces.
+const mountNamespace = await readlink('/proc/self/ns/mnt')
+const ingressKey = createHash('sha256').update(mountNamespace).update(publicSocket).digest('hex')
 const ingressLockPath = join(runtime, ingressKey + '.lock')
 const webSocket = join(runtimeSocket, 'meteor.sock')
 const bootPage = await readFile(new URL('./boot.html', import.meta.url))
@@ -123,7 +125,7 @@ function socketReady(path) {
   })
 }
 
-
+const entryWaitMs = 12_000
 const navigationWaitMs = 60_000
 const databaseWaitMs = 45_000
 const meteorWaitMs = 90_000
@@ -138,8 +140,11 @@ const ingress = createServer(async (incoming, response) => {
     response.writeHead(online ? 204 : 503, { 'Cache-Control': 'no-store' })
     return response.end()
   }
-  if (incoming.method === 'GET' && url.searchParams.has('dopame-ready')) {
-    const deadline = Date.now() + navigationWaitMs
+  const handoff = url.searchParams.has('dopame-ready')
+  if (incoming.method === 'GET' && (pathname === '/' || handoff)) {
+    // A warm open can render directly, without restarting the window's backend
+    // a second time on navigation away from the startup page.
+    const deadline = Date.now() + (handoff ? navigationWaitMs : entryWaitMs)
     while (!ready && !stopping && !response.destroyed && Date.now() < deadline) await delay(100)
     if (response.destroyed) return
   }

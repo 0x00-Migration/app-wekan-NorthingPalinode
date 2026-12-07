@@ -17,13 +17,13 @@
 
 - **随包携带**：Node.js 26.13.1、FerretDB v1.116.0（`--handler=sqlite`）及 WeKan Meteor bundle；SQLite 数据库、附件与状态目录全部写入应用私有数据目录。
 - **现场安装**：无（本地核心看板与双窗实时同步完全离线可用）。
-- **通信方式**：Dopame 窗口连接私有入口 `$ACDE_APP_SOCKETS/3000.sock`。各窗口共用应用数据目录 `.runtime/` 下的 Meteor 和 FerretDB 套接字。后台用文件锁保证同一个数据库由一组服务进程管理。宿主移除某个窗口共用的套接字目录时，存活的入口进程会重建该目录和套接字。关闭持有服务的窗口时，剩下的窗口会短暂等待接管。
+- **通信方式**：Dopame 窗口连接私有入口 `$ACDE_APP_SOCKETS/3000.sock`。各窗口共用应用数据目录 `.runtime/` 下的 Meteor 和 FerretDB 套接字。各窗口按沙箱挂载命名空间管理入口锁，同名入口路径可以独立监听。后台用另一个文件锁保证同一个数据库由一组服务进程管理。宿主移除套接字目录时，存活的入口进程会重建目录和套接字。关闭持有服务的窗口时，剩下的窗口会短暂等待接管。
 
 ## 安装与首次使用
 
 1. 赛事从提交仓库重新构建 `.acde/` 安装包。自行安装时，可使用同一提交的 Actions 构建产物 `package-<提交 SHA>`。目标平台为 **Linux x86_64 Dopame OS**。
 2. 用文件管理器解压，把含有 `package.json`、`web/`、`backend/` 的目录命名为 `wekan`，放进主目录下的 `.local/share/acde/packages/`。文件管理器需要显示隐藏文件夹。目录最终应为 `~/.local/share/acde/packages/wekan/package.json`。
-3. 从应用列表打开 **WeKan**。若桌面在复制包之前已经打开，重新登录 Dopame 后再打开应用。首次启动会在应用数据目录解包并初始化 SQLite。看到 **Preparing the local board database…** 时等待登录页出现。首次初始化取决于设备速度，启动页最长等待 3 分钟。
+3. 从应用列表打开 **WeKan**。若桌面在复制包之前已经打开，重新登录 Dopame 后再打开应用。首次启动会在应用数据目录解包并初始化 SQLite。看到 **Preparing the local board database…** 时等待登录页出现。首次初始化取决于设备速度，启动页最长等待 3 分钟。已初始化时，入口会先短暂等待后端就绪，以减少重开时跳转启动页。
 4. 在 **Register** 填入用户名、邮箱格式的地址和密码。使用本地测试地址（例如 `qa@example.test`）即可完成验收，无需设置邮件服务。随后可以用同一个用户名和密码登录。
 
 安装包已包含 Node.js、FerretDB、SQLite 以及原生模块。在 Dopame OS 中使用预构建包无需运行终端命令。更新时替换 `packages/wekan` 目录。账号、看板和附件位于 Dopame 的应用数据目录，检查点位于该用户的 WeKan 页面存储中。
