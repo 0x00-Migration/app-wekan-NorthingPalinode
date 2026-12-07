@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, openSync } from 'node:fs'
-import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm } from 'node:fs/promises'
+import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm, stat } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
 import { join } from 'node:path'
@@ -34,8 +34,12 @@ const port = process.env.PORT || '3000'
 const publicSocket = join(sockets, port + '.sock')
 const ingressSocket = join(sockets, 'w.sock')
 // Separate windows can use the same path inside distinct mount namespaces.
-const mountNamespace = await readlink('/proc/self/ns/mnt')
-const ingressKey = createHash('sha256').update(mountNamespace).update(publicSocket).digest('hex')
+const ingressScope = await readlink('/proc/self/ns/mnt').catch(async () => {
+  await mkdir(sockets, { recursive: true, mode: 0o700 })
+  const { dev, ino } = await stat(sockets, { bigint: true })
+  return `socket-directory:${dev}:${ino}`
+})
+const ingressKey = createHash('sha256').update(ingressScope).update(publicSocket).digest('hex')
 const ingressLockPath = join(runtime, ingressKey + '.lock')
 const webSocket = join(runtimeSocket, 'meteor.sock')
 const bootPage = await readFile(new URL('./boot.html', import.meta.url))
@@ -55,13 +59,19 @@ function tryLock(path) {
   if (result.status !== 1) throw result.error || new Error('Could not lock the WeKan backend.')
 }
 
-function start(program, args, options = {}) {
-  const process = spawn(program, args, { stdio: 'inherit', ...options })
+function start(lock, program, args, options = {}) {
+  // Check PPID after setting the signal in case the launcher died before setpriv ran.
+  // Keep the lock open in the children until they exit, even after SIGKILL of the owner.
+  const child = spawn('setpriv', [
+    '--pdeathsig=KILL', '/bin/sh', '-c',
+    'test "$PPID" = "$1" || exit 1; shift; exec "$@"',
+    'wekan-child', String(process.pid), program, ...args
+  ], { ...options, stdio: ['inherit', 'inherit', 'inherit', lock] })
   const done = new Promise((resolve, reject) => {
-    process.once('error', reject)
-    process.once('exit', (code, signal) => resolve({ code, signal }))
+    child.once('error', reject)
+    child.once('exit', (code, signal) => resolve({ code, signal }))
   })
-  return { process, done }
+  return { process: child, done }
 }
 
 async function stopChild(child) {
@@ -84,7 +94,7 @@ function shutdown() {
 process.once('SIGTERM', shutdown)
 process.once('SIGINT', shutdown)
 
-async function unpack() {
+async function unpack(lock) {
   const main = join(bundle, 'main.js')
   try {
     await access(main)
@@ -94,7 +104,7 @@ async function unpack() {
   }
   const temporary = await mkdtemp(join(releases, '.extract-'))
   try {
-    extractor = start('tar', ['-xzf', join(assets, 'wekan-linux-x64.tar.gz'), '--no-same-owner', '-C', temporary])
+    extractor = start(lock, 'tar', ['-xzf', join(assets, 'wekan-linux-x64.tar.gz'), '--no-same-owner', '-C', temporary])
     const result = await extractor.done
     if (stopping) return
     if (result.code !== 0) throw new Error('WeKan release extraction failed.')
@@ -241,12 +251,12 @@ async function waitForSocket(path, timeout, service) {
   }
 }
 
-async function startApp() {
+async function startApp(lock) {
   await waitForSocket(databaseSocket, databaseWaitMs, 'FerretDB')
   if (stopping) return { name: 'launcher' }
 
   const nodeRuntime = join(bundle, 'node-runtime')
-  appChild = start(join(bundle, 'node'), [join(bundle, 'main.js')], {
+  appChild = start(lock, join(bundle, 'node'), [join(bundle, 'main.js')], {
     cwd: bundle,
     env: {
       ...process.env,
@@ -277,15 +287,15 @@ async function runService(lock) {
   try {
     await Promise.all([databaseSocket, webSocket].map(path => rm(path, { force: true })))
     await Promise.all([releases, join(files, 'attachments'), join(files, 'avatars'), database, state].map((path) => mkdir(path, { recursive: true, mode: 0o700 })))
-    await unpack()
+    await unpack(lock)
     if (!stopping) {
-      databaseChild = start(join(bundle, 'ferretdb'), [
+      databaseChild = start(lock, join(bundle, 'ferretdb'), [
         '--handler=sqlite', '--listen-addr=', '--debug-addr=', '--listen-unix=' + databaseSocket,
         '--sqlite-url=' + pathToFileURL(database + '/').href, '--state-dir=' + state, '--log-level=error'
       ])
       const result = await Promise.race([
         databaseChild.done.then((value) => ({ name: 'FerretDB', ...value })),
-        startApp()
+        startApp(lock)
       ])
       if (!stopping) throw new Error(`${result.name} stopped while WeKan was open (${result.signal || result.code}).`)
     }

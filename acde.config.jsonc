@@ -13,6 +13,7 @@
   "multiple": true,
   "heapMb": 1024,
   "capabilities": {
+    "fs": { "roots": ["downloads"] },
     "open": [
       "wekan"
     ]
@@ -376,7 +377,7 @@
     },
     {
       "name": "move_wekan_card",
-      "description": "Move an active card to the top of another list on the same board and return its saved position. Open a second window of the board to observe live synchronization.",
+      "description": "Move an active card to another list on the same board and return its saved list. Open a second window of the board to observe live synchronization.",
       "inputSchema": {
         "type": "object",
         "properties": {

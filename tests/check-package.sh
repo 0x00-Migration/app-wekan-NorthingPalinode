@@ -94,3 +94,28 @@ fi
 grep -Fq 'src="/dopame-bridge.js"' "$profile/ready.html"
 test -s "$profile/data/sqlite/wekan.sqlite"
 echo 'PASS an independently routed window takes over when the service-owning window closes'
+
+old_services=()
+for child in $(ps --ppid "$separate" -o pid=); do
+  executable=$(readlink "/proc/$child/exe" || true)
+  case "${executable##*/}" in
+    node|ferretdb) old_services+=("$child") ;;
+  esac
+done
+test "${#old_services[@]}" -eq 2
+ACDE_APP_DATA="$profile/data" ACDE_APP_SOCKETS="$profile/other-window" PORT=3000 \
+  bun "$package/backend/src/server.js" > "$profile/after-crash.log" 2>&1 &
+secondary=$!
+kill -KILL "$separate"
+wait "$separate" 2>/dev/null || true
+separate=
+if ! wait_ready "$other_socket"; then
+  cat "$profile/after-crash.log"
+  exit 1
+fi
+for old_service in "${old_services[@]}"; do
+  state=$(ps -o stat= -p "$old_service" || true)
+  [[ -z "$state" || "$state" == Z* ]]
+done
+test -s "$profile/data/sqlite/wekan.sqlite"
+echo 'PASS SIGKILL stops both old services before a new owner opens the SQLite database'

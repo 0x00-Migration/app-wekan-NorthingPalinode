@@ -3,6 +3,7 @@ import appWindow from 'acde:window'
 import { installActions } from './dopame-actions.js'
 import { openBoardTools } from './dopame-board-tools.js'
 import { installSemantics } from './dopame-semantics.js'
+import { exposeFolderImport } from './dopame-folder-import.js'
 import { currentBoardId, navigate } from './dopame-wekan.js'
 
 const starting = document.getElementById('wekan-launch-status')
@@ -220,6 +221,10 @@ if (starting) {
   globalThis.dopameConfirm = confirmInPage
   installBoardControls()
   installSemantics()
+  exposeFolderImport(
+    () => document.querySelector('input.js-attach-file'),
+    [['downloads', 'Downloads']], ['png', 'jpg', 'jpeg', 'gif', 'webp']
+  )
   // Earlier desktop releases can still open WeKan without the action API.
   import('acde:actions').then(({ actions }) => installActions(actions), () => {})
 }
