@@ -2,6 +2,23 @@
 
 在 Dopame OS 桌面使用 WeKan，通过看板、列表和卡片管理工作。应用自带数据库和运行依赖。同一看板可以开在两个窗口中实时更新。
 
+## 原项目
+
+- [WeKan v13.37](https://github.com/wekan/wekan/releases/tag/v13.37)（Meteor 3.6.1），子模块 `upstream/` 固定提交 `b4d1da83d60a3aeae280f8a31df1feb59f775387`。[Star Hunter 项目卡](https://0x00.community/zh-CN/events/star-hunter/projects/#sh-025)
+- [MIT 许可证](LICENSE)，随包保留 [Node.js 许可证](licenses/Node.js.txt) 与 [FerretDB 许可证](licenses/FerretDB.txt)。
+
+## 改了什么
+
+- [启动层](src/server.js)：由 Bun 入口层在应用数据目录首次解包并拉起随包的 FerretDB（SQLite 后端）与 Meteor Node.js 26.13.1，保留原生模块并代理同源 HTTP/DDP WebSocket。
+- [打包适配](scripts/adapt-bundle.py)：移除 12 处外网 Google Fonts（Inter）以保持离线字体回退；将项目卡指出的归档看板、删除已归档看板与清空通知的 `window.confirm` 替换为应用内对话框；暴露标签筛选器桥接并注入桌面模块。
+- [桌面桥接与工具](public/dopame-bridge.js)、[语义层](public/dopame-semantics.js)、[总管动作](public/dopame-actions.js) 与 [看板工具](public/dopame-board-tools.js)：增加启动就绪页、同看板多窗口、控件无障碍角色与名称、15 项总管动作及 4 项 **Board tools** 新增功能。
+
+## 服务
+
+- **随包携带**：Node.js 26.13.1、FerretDB v1.116.0（`--handler=sqlite`）及 WeKan Meteor bundle；SQLite 数据库、附件与状态目录全部写入应用私有数据目录。
+- **现场安装**：无（本地核心看板与双窗实时同步完全离线可用）。
+- **通信方式**：Dopame 窗口连接私有入口 `$ACDE_APP_SOCKETS/3000.sock`。各窗口共用应用数据目录 `.runtime/` 下的 Meteor 和 FerretDB 套接字。后台用文件锁保证同一个数据库由一组服务进程管理。宿主移除某个窗口共用的套接字目录时，存活的入口进程会重建该目录和套接字。关闭持有服务的窗口时，剩下的窗口会短暂等待接管。
+
 ## 安装与首次使用
 
 1. 赛事从提交仓库重新构建 `.acde/` 安装包。自行安装时，可使用同一提交的 Actions 构建产物 `package-<提交 SHA>`。目标平台为 **Linux x86_64 Dopame OS**。
@@ -29,23 +46,23 @@
 
 [动作声明](acde.config.jsonc) 包含参数、返回值和写入风险。动作使用当前 WeKan 会话和上游权限。正式调用与审批由评测桌面控制。以下示例中的 B、L1、L2、C、U 和 T 分别用前置动作返回的看板、两个列表、目标卡、对照卡和标签 ID 替换。
 
-| 动作 | 对应核心任务 | 测试数据与预期结果 |
-| --- | --- | --- |
-| `list_wekan_boards` | 2、3，定位验收看板 | 创建测试看板后传 `{}`，返回包含「验收板」及其 B。 |
-| `create_wekan_board` | 2，建看板 | `{"title":"验收板"}` 返回 B 和默认泳道 ID，新板为私有。 |
-| `read_wekan_board` | 2、3、5，读回看板 | `{"boardId":"B"}` 返回列表、卡片、标签和泳道。移卡后 C 只在 L2。 |
-| `create_wekan_list` | 2，建列表 | `{"boardId":"B","title":"待处理"}` 返回 L1，再以「已验证」建 L2。 |
-| `create_wekan_card` | 2、3，建卡和双窗同步 | `{"boardId":"B","listId":"L1","title":"验收卡"}` 返回 C，再建「对照卡」U。第二窗已打开时，新卡自动出现。 |
-| `move_wekan_card` | 2、3，移卡和双窗同步 | `{"cardId":"C","destinationListId":"L2"}` 返回 L2，两窗都把 C 显示在「已验证」。 |
-| `set_wekan_card_due_date` | 4，设置截止日期 | `{"cardId":"C","dueAt":"2026-12-11T09:00:00+08:00"}` 返回 `2026-12-11T01:00:00.000Z`。 |
-| `create_wekan_label` | 4、5，创建标签 | `{"boardId":"B","name":"验收标签","color":"blue"}` 返回标签 T。 |
-| `label_wekan_card` | 4、5，贴标签 | `{"cardId":"C","labelId":"T"}` 返回包含 T 的 `labelIds`。U 保持无此标签。 |
-| `add_wekan_card_checklist` | 4，新增清单 | `{"cardId":"C","title":"交付检查","items":["检查安装","确认同步"]}` 返回清单 ID 和 `itemCount: 2`。 |
-| `add_wekan_card_comment` | 4，新增评论 | `{"cardId":"C","comment":"双窗验收通过"}` 返回评论 ID，随后可读回原文。 |
-| `add_wekan_card_attachment` | 4，上传图片 | 传 C、文件名 `qa.png`、下方 48×32 PNG 的 Base64 和 `image/png`。返回 `attachmentId`，卡片附件中出现可预览的缩略图。 |
-| `read_wekan_card` | 2、4，核对卡片内容 | `{"cardId":"C"}` 返回 L2、T、截止日期、两个清单项、评论及同一 `attachmentId`。重开后再次读回。 |
-| `open_wekan_board` | 3，打开第二窗 | 先传 `{"boardId":"B"}` 打开看板，再传 `{"boardId":"B","newWindow":true}`。两个窗口显示同一看板。 |
-| `filter_wekan_board_by_label` | 5，只看指定标签 | `{"boardId":"B","labelId":"T"}` 返回 C，当前看板隐藏没有 T 的 U。 |
+| 动作 | 会删改数据 | 对应核心任务 | 测试数据与预期结果 |
+| --- | --- | --- | --- |
+| `list_wekan_boards` | 否 | 2、3，定位验收看板 | 创建测试看板后传 `{}`，返回包含「验收板」及其 B。 |
+| `create_wekan_board` | 否 | 2，建看板 | `{"title":"验收板"}` 返回 B 和默认泳道 ID，新板为私有。 |
+| `read_wekan_board` | 否 | 2、3、5，读回看板 | `{"boardId":"B"}` 返回列表、卡片、标签和泳道。移卡后 C 只在 L2。 |
+| `create_wekan_list` | 否 | 2，建列表 | `{"boardId":"B","title":"待处理"}` 返回 L1，再以「已验证」建 L2。 |
+| `create_wekan_card` | 否 | 2、3，建卡和双窗同步 | `{"boardId":"B","listId":"L1","title":"验收卡"}` 返回 C，再建「对照卡」U。第二窗已打开时，新卡自动出现。 |
+| `move_wekan_card` | 是（变更卡片所在列） | 2、3，移卡和双窗同步 | `{"cardId":"C","destinationListId":"L2"}` 返回 L2，两窗都把 C 显示在「已验证」。 |
+| `set_wekan_card_due_date` | 是（覆盖卡片截止日期） | 4，设置截止日期 | `{"cardId":"C","dueAt":"2026-12-11T09:00:00+08:00"}` 返回 `2026-12-11T01:00:00.000Z`。 |
+| `create_wekan_label` | 否 | 4、5，创建标签 | `{"boardId":"B","name":"验收标签","color":"blue"}` 返回标签 T。 |
+| `label_wekan_card` | 否 | 4、5，贴标签 | `{"cardId":"C","labelId":"T"}` 返回包含 T 的 `labelIds`。U 保持无此标签。 |
+| `add_wekan_card_checklist` | 否 | 4，新增清单 | `{"cardId":"C","title":"交付检查","items":["检查安装","确认同步"]}` 返回清单 ID 和 `itemCount: 2`。 |
+| `add_wekan_card_comment` | 否 | 4，新增评论 | `{"cardId":"C","comment":"双窗验收通过"}` 返回评论 ID，随后可读回原文。 |
+| `add_wekan_card_attachment` | 否 | 4，上传图片 | 传 C、文件名 `qa.png`、下方 48×32 PNG 的 Base64 和 `image/png`。返回 `attachmentId`，卡片附件中出现可预览的缩略图。 |
+| `read_wekan_card` | 否 | 2、4，核对卡片内容 | `{"cardId":"C"}` 返回 L2、T、截止日期、两个清单项、评论及同一 `attachmentId`。重开后再次读回。 |
+| `open_wekan_board` | 否 | 3，打开第二窗 | 先传 `{"boardId":"B"}` 打开看板，再传 `{"boardId":"B","newWindow":true}`。两个窗口显示同一看板。 |
+| `filter_wekan_board_by_label` | 否 | 5，只看指定标签 | `{"boardId":"B","labelId":"T"}` 返回 C，当前看板隐藏没有 T 的 U。 |
 
 开发态示例
 
@@ -83,6 +100,7 @@ acdev action wekan read_wekan_card '{"cardId":"CARD_ID"}'
 - 构建使用 acdev 1.2.3。已验证 acdev 2.0.7 原生构建器会拒绝后端的子进程接口，赛事工作流固定使用 1.2.3。
 - 邮件邀请、密码邮件、外部账号登录及跨设备部署需要各自的服务配置。比赛核心流程可离线使用。
 - 看板工具使用上游会话权限。上游仅允许查看分配给自己的卡时，整板工具和整板读取动作可能拒绝访问。检查点只存于当前 Dopame 用户的应用页面存储。
+- 项目卡指出的归档看板、删除选中已归档看板与清空通知已替换为应用内确认框；上游其余次要管理或实验页面（如工作区删除、Scrum 迭代关闭、规则丢弃等）若仍使用浏览器原生 `window.confirm`，在 Dopame OS 上会默认取消。
 
 ## 从源码构建
 
@@ -96,5 +114,8 @@ bun run test
 ```
 
 - `bun install --frozen-lockfile` 的 `postinstall` 下载并校验固定版本的 WeKan 发行包，生成 `runtime-assets/`。再次安装会校验已有资源并复用。Git 检出时会尝试补齐上游子模块，从源码归档构建也只需要已校验的发行包和仓库中的图标。
-- `.acde/` 是安装包目录。构建完成后可运行 `bun run test`，在临时目录验证冷启动、私有套接字、SQLite 和打过补丁的客户端。
-- 使用 Codex 开发适配层、打包及验证。Node 和 FerretDB 许可证随包分发。 [Node.js 26.13.1](https://github.com/nodejs/node/tree/v26.13.1) · [FerretDB v1.116.0](https://github.com/wekan/FerretDB/releases/tag/v1.116.0)
+- `.acde/` 是安装包目录。构建完成后运行 `bun run test`，可在临时目录验证冷启动、私有套接字、SQLite、打过补丁的客户端，以及关闭任一后端时的多窗接管。
+
+## AI 工具
+
+- 使用 OpenAI Codex 开发适配层、打包脚本及验收测试。Node.js 与 FerretDB 许可证随包分发：[Node.js 26.13.1](https://github.com/nodejs/node/tree/v26.13.1) · [FerretDB v1.116.0](https://github.com/wekan/FerretDB/releases/tag/v1.116.0)。

@@ -1,5 +1,7 @@
-import { spawn } from 'node:child_process'
-import { access, chmod, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises'
+import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { closeSync, openSync } from 'node:fs'
+import { access, chmod, link, mkdir, mkdtemp, open, readFile, rename, rm } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
 import { join } from 'node:path'
@@ -22,16 +24,34 @@ const bundle = join(release, 'bundle')
 const files = join(data, 'files')
 const database = join(data, 'sqlite')
 const state = join(data, 'ferret-state')
-const databaseSocket = join(sockets, 'db.sock')
+const runtime = join(data, '.runtime')
+await mkdir(runtime, { recursive: true, mode: 0o700 })
+const runtimeDirectory = await open(runtime)
+// Keep Linux's Unix socket path short even if a development profile is nested.
+const runtimeSocket = '/proc/' + process.pid + '/fd/' + runtimeDirectory.fd
+const databaseSocket = join(runtimeSocket, 'db.sock')
 const port = process.env.PORT || '3000'
 const publicSocket = join(sockets, port + '.sock')
-const webSocket = join(sockets, 'meteor.sock')
+const ingressSocket = join(sockets, 'w.sock')
+const ingressKey = createHash('sha256').update(publicSocket).digest('hex')
+const ingressLockPath = join(runtime, ingressKey + '.lock')
+const webSocket = join(runtimeSocket, 'meteor.sock')
 const bootPage = await readFile(new URL('./boot.html', import.meta.url))
 
 let stopping = false
 let extractor
 let databaseChild
 let appChild
+let ingressLock
+let serviceTask
+
+function tryLock(path) {
+  const fd = openSync(path, 'a', 0o600)
+  const result = spawnSync('flock', ['-n', '3'], { stdio: ['ignore', 'ignore', 'pipe', fd] })
+  if (result.status === 0) return fd
+  closeSync(fd)
+  if (result.status !== 1) throw result.error || new Error('Could not lock the WeKan backend.')
+}
 
 function start(program, args, options = {}) {
   const process = spawn(program, args, { stdio: 'inherit', ...options })
@@ -96,6 +116,10 @@ function socketReady(path) {
       resolve(true)
     })
     socket.once('error', () => resolve(false))
+    socket.setTimeout(1000, () => {
+      socket.destroy()
+      resolve(false)
+    })
   })
 }
 
@@ -105,11 +129,13 @@ const databaseWaitMs = 45_000
 const meteorWaitMs = 90_000
 
 let ready = false
+const clients = new Set()
 const ingress = createServer(async (incoming, response) => {
   const url = new URL(incoming.url, 'http://acde.local')
   const { pathname } = url
   if (pathname === '/__dopame_ready') {
-    response.writeHead(ready ? 204 : 503, { 'Cache-Control': 'no-store' })
+    const online = ready && !stopping && await socketReady(webSocket)
+    response.writeHead(online ? 204 : 503, { 'Cache-Control': 'no-store' })
     return response.end()
   }
   if (incoming.method === 'GET' && url.searchParams.has('dopame-ready')) {
@@ -131,11 +157,17 @@ const ingress = createServer(async (incoming, response) => {
     result.pipe(response)
   })
   upstream.on('error', () => {
+    if (!serviceTask) ready = false
     if (!response.headersSent) response.writeHead(502).end('WeKan is unavailable.')
     else response.destroy()
   })
   response.on('close', () => upstream.destroy())
   incoming.pipe(upstream)
+})
+
+ingress.on('connection', client => {
+  clients.add(client)
+  client.once('close', () => clients.delete(client))
 })
 
 ingress.on('upgrade', (incoming, client, head) => {
@@ -156,11 +188,44 @@ ingress.on('upgrade', (incoming, client, head) => {
   })
 })
 
-await new Promise((resolve, reject) => {
-  ingress.once('error', reject)
-  ingress.listen({ path: publicSocket }, resolve)
-})
-await chmod(publicSocket, 0o600)
+async function listenIngress() {
+  if (ingress.listening) ingress.close()
+  await mkdir(sockets, { recursive: true, mode: 0o700 })
+  await rm(ingressSocket, { force: true })
+  await new Promise((resolve, reject) => {
+    ingress.once('error', reject)
+    ingress.listen({ path: ingressSocket }, () => {
+      ingress.off('error', reject)
+      resolve()
+    })
+  })
+  await chmod(ingressSocket, 0o600)
+}
+
+async function startIngress() {
+  try {
+    if (ingressLock === undefined) {
+      const lock = tryLock(ingressLockPath)
+      if (lock === undefined) return
+      ingressLock = lock
+      await rm(publicSocket, { force: true })
+      await listenIngress()
+    }
+    // The desktop may remove either the port path or its entire directory
+    // when another window closes. Keep Meteor and existing clients running.
+    try {
+      await link(ingressSocket, publicSocket)
+    } catch (error) {
+      if (error.code === 'EEXIST') return
+      if (error.code !== 'ENOENT') throw error
+      await listenIngress()
+      await link(ingressSocket, publicSocket)
+    }
+  } catch (error) {
+    // A second removal can race the rebind. The next poll will restore it.
+    if (!['ENOENT', 'EEXIST'].includes(error.code)) throw error
+  }
+}
 
 async function waitForSocket(path, timeout, service) {
   const deadline = Date.now() + timeout
@@ -203,25 +268,55 @@ async function startApp() {
   return exited
 }
 
-try {
-  await Promise.all([releases, join(files, 'attachments'), join(files, 'avatars'), database, state].map((path) => mkdir(path, { recursive: true, mode: 0o700 })))
-  await unpack()
-  if (!stopping) {
-    databaseChild = start(join(bundle, 'ferretdb'), [
-      '--handler=sqlite', '--listen-addr=', '--debug-addr=', '--listen-unix=' + databaseSocket,
-      '--sqlite-url=' + pathToFileURL(database + '/').href, '--state-dir=' + state, '--log-level=error'
-    ])
-    const result = await Promise.race([
-      databaseChild.done.then((value) => ({ name: 'FerretDB', ...value })),
-      startApp()
-    ])
-    if (!stopping) throw new Error(`${result.name} stopped while WeKan was open (${result.signal || result.code}).`)
+async function runService(lock) {
+  try {
+    await Promise.all([databaseSocket, webSocket].map(path => rm(path, { force: true })))
+    await Promise.all([releases, join(files, 'attachments'), join(files, 'avatars'), database, state].map((path) => mkdir(path, { recursive: true, mode: 0o700 })))
+    await unpack()
+    if (!stopping) {
+      databaseChild = start(join(bundle, 'ferretdb'), [
+        '--handler=sqlite', '--listen-addr=', '--debug-addr=', '--listen-unix=' + databaseSocket,
+        '--sqlite-url=' + pathToFileURL(database + '/').href, '--state-dir=' + state, '--log-level=error'
+      ])
+      const result = await Promise.race([
+        databaseChild.done.then((value) => ({ name: 'FerretDB', ...value })),
+        startApp()
+      ])
+      if (!stopping) throw new Error(`${result.name} stopped while WeKan was open (${result.signal || result.code}).`)
+    }
+  } finally {
+    ready = false
+    await stopChild(appChild)
+    await stopChild(databaseChild)
+    closeSync(lock)
   }
+}
+
+let serviceError
+try {
+  while (!stopping && !serviceError) {
+    await startIngress()
+    if (!serviceTask) {
+      const lock = tryLock(join(runtime, 'owner.lock'))
+      if (lock !== undefined) {
+        ready = false
+        serviceTask = runService(lock).catch(error => { serviceError = error })
+      } else {
+        ready = await socketReady(webSocket)
+      }
+    }
+    await delay(350)
+  }
+  if (serviceError) throw serviceError
 } finally {
-  stopping = true
+  shutdown()
   ready = false
-  ingress.close()
-  ingress.closeAllConnections()
-  await stopChild(appChild)
-  await stopChild(databaseChild)
+  if (ingressLock !== undefined) {
+    for (const client of clients) client.destroy()
+    if (ingress.listening) await new Promise(resolve => ingress.close(resolve))
+    await rm(publicSocket, { force: true })
+    closeSync(ingressLock)
+  }
+  await serviceTask
+  await runtimeDirectory.close()
 }
