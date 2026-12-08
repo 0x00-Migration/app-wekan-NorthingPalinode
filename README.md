@@ -47,7 +47,7 @@
 
 [动作声明](acde.config.jsonc) 包含参数、返回值和写入风险。动作使用当前 WeKan 会话和上游权限。正式调用与审批由评测桌面控制。以下示例中的 B、L1、L2、C、U 和 T 分别用前置动作返回的看板、两个列表、目标卡、对照卡和标签 ID 替换。
 
-| 动作 | 会删改数据 | 对应核心任务 | 测试数据与预期结果 |
+| 动作 | 会覆盖已有数据 | 对应核心任务 | 测试数据与预期结果 |
 | --- | --- | --- | --- |
 | `list_wekan_boards` | 否 | 2、3，定位验收看板 | 创建测试看板后传 `{}`，返回包含「验收板」及其 B。 |
 | `create_wekan_board` | 否 | 2，建看板 | `{"title":"验收板"}` 返回 B 和默认泳道 ID，新板为私有。 |
@@ -91,7 +91,7 @@ acdev action wekan read_wekan_card '{"cardId":"CARD_ID"}'
 
 基于赛事指定的 [WeKan v13.37](https://github.com/wekan/wekan/releases/tag/v13.37)，Meteor 3.6.1。上游子模块固定到 `b4d1da83d60a3aeae280f8a31df1feb59f775387`。[Star Hunter 项目卡](https://0x00.community/zh-CN/events/star-hunter/projects/#sh-025) · [MIT 许可证](LICENSE)
 
-- [启动层](src/server.js) 使用 Bun。Meteor 继续使用上游随包的 Node.js 26.13.1，保留原生模块。FerretDB v1.116.0 使用 SQLite。Dopame、Meteor 和数据库通过私有 Unix 套接字通信。
+- [启动层](src/server.js) 使用 Bun。Meteor 继续使用上游随包的 Node.js 26.13.1，保留原生模块。FerretDB v1.116.0 使用 SQLite。Dopame、Meteor 和数据库通过私有 Unix 套接字通信。当沙箱内缺少 `/lib64/ld-linux-x86-64.so.2`（如 NixOS 版 Dopame OS）时，启动层自动通过宿主 glibc 解释器与 `nix-ld` 库路径拉起随包二进制。
 - [打包适配](scripts/adapt-bundle.py) 提供离线字体回退，并替换归档看板、删除选中的归档看板和清空通知所用的浏览器确认框。Dopame 中由应用内对话框确认。
 - [桌面桥接](public/dopame-bridge.js) 增加就绪进度、同看板多窗口、语义操作和总管动作。工作流固定上游归档的校验值。
 

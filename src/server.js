@@ -1,10 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, openSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readSync } from 'node:fs'
 import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm, stat } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -50,6 +50,51 @@ let databaseChild
 let appChild
 let ingressLock
 let serviceTask
+
+
+function elfInterp(filePath) {
+  try {
+    const fd = openSync(filePath, 'r')
+    try {
+      const head = Buffer.alloc(64)
+      if (readSync(fd, head, 0, 64, 0) < 64) return null
+      if (head[0] !== 0x7f || head[1] !== 0x45 || head[2] !== 0x4c || head[3] !== 0x46) return null
+      const phoff = Number(head.readBigUInt64LE(32))
+      const phentsize = head.readUInt16LE(54)
+      const phnum = head.readUInt16LE(56)
+      const ph = Buffer.alloc(phentsize * phnum)
+      readSync(fd, ph, 0, ph.length, phoff)
+      for (let i = 0; i < phnum; i++) {
+        const off = i * phentsize
+        if (ph.readUInt32LE(off) === 3) {
+          const foff = Number(ph.readBigUInt64LE(off + 8))
+          const fsz = Number(ph.readBigUInt64LE(off + 32))
+          if (!fsz || fsz > 4096) return null
+          const interp = Buffer.alloc(fsz)
+          readSync(fd, interp, 0, fsz, foff)
+          return interp.toString('utf8').replace(/\0+$/, '')
+        }
+      }
+    } finally {
+      closeSync(fd)
+    }
+  } catch {}
+  return null
+}
+
+function resolveElfCommand(binaryPath, extraLibDirs = []) {
+  const wanted = elfInterp(binaryPath)
+  if (!wanted || existsSync(wanted)) {
+    return { command: binaryPath, prefixArgs: [], libraryDirs: extraLibDirs }
+  }
+  const loader = elfInterp(process.execPath)
+  if (!loader || !existsSync(loader)) {
+    return { command: binaryPath, prefixArgs: [], libraryDirs: extraLibDirs }
+  }
+  const nixDirs = [dirname(loader), '/run/current-system/sw/share/nix-ld/lib'].filter((dir) => existsSync(dir))
+  const libraryDirs = [...extraLibDirs, ...nixDirs]
+  return { command: loader, prefixArgs: ['--library-path', libraryDirs.join(':'), binaryPath], libraryDirs }
+}
 
 function tryLock(path) {
   const fd = openSync(path, 'a', 0o600)
@@ -136,9 +181,9 @@ function socketReady(path) {
 }
 
 const entryWaitMs = 12_000
-const navigationWaitMs = 60_000
+const navigationWaitMs = 180_000
 const databaseWaitMs = 45_000
-const meteorWaitMs = 90_000
+const meteorWaitMs = 180_000
 
 let ready = false
 const clients = new Set()
@@ -256,11 +301,16 @@ async function startApp(lock) {
   if (stopping) return { name: 'launcher' }
 
   const nodeRuntime = join(bundle, 'node-runtime')
-  appChild = start(lock, join(bundle, 'node'), [join(bundle, 'main.js')], {
+  const nodeLaunch = resolveElfCommand(join(bundle, 'node'), [nodeRuntime])
+  const nodeLdPath = [...nodeLaunch.libraryDirs, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':')
+  const nodeArgs = nodeLaunch.prefixArgs.length
+    ? ['--library-path', nodeLdPath, join(bundle, 'node'), join(bundle, 'main.js')]
+    : [join(bundle, 'main.js')]
+  appChild = start(lock, nodeLaunch.command, nodeArgs, {
     cwd: bundle,
     env: {
       ...process.env,
-      LD_LIBRARY_PATH: [nodeRuntime, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':'),
+      LD_LIBRARY_PATH: nodeLdPath,
       NODE_ENV: 'production',
       PORT: port,
       UNIX_SOCKET_PATH: webSocket,
@@ -289,7 +339,9 @@ async function runService(lock) {
     await Promise.all([releases, join(files, 'attachments'), join(files, 'avatars'), database, state].map((path) => mkdir(path, { recursive: true, mode: 0o700 })))
     await unpack(lock)
     if (!stopping) {
-      databaseChild = start(lock, join(bundle, 'ferretdb'), [
+      const dbLaunch = resolveElfCommand(join(bundle, 'ferretdb'))
+      databaseChild = start(lock, dbLaunch.command, [
+        ...dbLaunch.prefixArgs,
         '--handler=sqlite', '--listen-addr=', '--debug-addr=', '--listen-unix=' + databaseSocket,
         '--sqlite-url=' + pathToFileURL(database + '/').href, '--state-dir=' + state, '--log-level=error'
       ])

@@ -18,6 +18,9 @@
       "wekan"
     ]
   },
+  "optional": [
+    "fs"
+  ],
   "requests": [
     "open-board"
   ],
