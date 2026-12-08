@@ -15,7 +15,15 @@ const controls = {
   'a.js-add-attachment': 'Add attachment',
   'a.js-computer-upload': 'Choose attachment files',
   'a.add-checklist-top, a.add-checklist': 'Add checklist',
-  'a.add-checklist-item': 'Add checklist item'
+  'a.add-checklist-item': 'Add checklist item',
+  'a.js-open-card-details-menu': 'Card menu',
+  'a.js-delete': 'Delete card',
+  'a.js-archive': 'Archive card',
+  'a.js-open-list-menu': 'List menu',
+  'a.js-close-list': 'Archive list',
+  'a.js-remove-list': 'Delete list',
+  'form.js-new-comment-form [type=submit]': 'Submit comment',
+  '.js-confirm': 'Confirm delete'
 }
 
 const fields = {

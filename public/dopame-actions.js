@@ -1,7 +1,7 @@
 import { open } from 'acde:open'
 import {
   api, boardCards, boardPath, cardDetailsPath, currentBoardId, entityId, listPath,
-  moveCard, navigate, pagePath, readBoard, readCard, sessionUser, setDue, text
+  moveCard, navigate, pagePath, readBoard, readCard, sessionUser, setDue, text, waitForAuth
 } from './dopame-wekan.js'
 
 function register(actions, name, handler) {
@@ -66,8 +66,7 @@ async function cardAttachments(card, signal) {
 
 export function installActions(actions) {
   register(actions, 'list_wekan_boards', async (_, signal) => {
-    const userId = sessionUser()
-    if (!userId) throw new Error('Sign in to WeKan first.')
+    const { userId } = await waitForAuth(signal)
     const rows = await api('users/' + entityId(userId) + '/boards', { signal })
     return { boards: rows.map(board => ({ boardId: board._id, title: board.title })) }
   })
@@ -214,8 +213,21 @@ export function installActions(actions) {
     const board = await readBoard(boardId, signal)
     const path = pagePath(board)
     signal?.throwIfAborted()
-    if (newWindow) await open('wekan', { kind: 'open-board', path }, { newWindow: true })
-    else navigate(path)
+    if (newWindow) {
+      const readyToken = 'wk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+      await open('wekan', { kind: 'open-board', path, readyToken }, { newWindow: true })
+      const deadline = Date.now() + 90000
+      while (Date.now() < deadline) {
+        signal?.throwIfAborted()
+        try {
+          const res = await fetch('/__dopame_window_ready?token=' + encodeURIComponent(readyToken), { cache: 'no-store', signal })
+          if (res.status === 204) break
+        } catch {}
+        await new Promise(resolve => setTimeout(resolve, 350))
+      }
+    } else {
+      await navigate(path)
+    }
     return { boardId, title: board.title }
   })
 

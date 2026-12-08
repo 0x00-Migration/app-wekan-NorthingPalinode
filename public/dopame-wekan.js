@@ -15,14 +15,34 @@ export function text(value, max = 200) {
 }
 
 export function sessionUser() {
-  return globalThis.Meteor?.userId()
+  return globalThis.Meteor?.userId() || globalThis.localStorage?.getItem('Meteor.userId') || null
+}
+
+function storedToken() {
+  return globalThis.Accounts?._storedLoginToken() || globalThis.localStorage?.getItem('Meteor.loginToken') || null
+}
+
+export async function waitForAuth(signal, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    signal?.throwIfAborted()
+    const userId = sessionUser()
+    const token = storedToken()
+    const stillBooting = !globalThis.Meteor || globalThis.Meteor.loggingIn?.()
+    if (userId && token && (!stillBooting || Date.now() > deadline - 5000)) {
+      return { userId, token }
+    }
+    if (!stillBooting && (!userId || !token)) break
+    await new Promise(resolve => setTimeout(resolve, 150))
+  }
+  const userId = sessionUser()
+  const token = storedToken()
+  if (!userId || !token) throw new Error('Sign in to WeKan first.')
+  return { userId, token }
 }
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
-  const token = globalThis.Accounts?._storedLoginToken()
-  if (!sessionUser() || !token) {
-    throw new Error('Sign in to WeKan first.')
-  }
+  const { token } = await waitForAuth(signal)
   const headers = { Authorization: 'Bearer ' + token }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const response = await fetch('/api/' + path, {
@@ -63,10 +83,17 @@ export function pagePath(board, cardId) {
     (cardId ? '/' + entityId(cardId) : '')
 }
 
-export function navigate(path) {
-  const router = globalThis.Package?.['ostrio:flow-router-extra']?.FlowRouter
-  if (router?.go) router.go(path)
-  else location.assign(path)
+export async function navigate(path) {
+  const deadline = Date.now() + 15000
+  while (Date.now() < deadline) {
+    const router = globalThis.Package?.['ostrio:flow-router-extra']?.FlowRouter
+    if (router?.go) {
+      router.go(path)
+      return
+    }
+    await new Promise(resolve => setTimeout(resolve, 150))
+  }
+  location.assign(path)
 }
 
 export function currentBoardId() {
@@ -88,12 +115,12 @@ export async function readCard(cardId, signal) {
 
 export async function boardLists(boardId, signal) {
   const lists = await api(boardPath(boardId) + '/lists', { signal })
-  return lists.filter(list => !list.deletedAt)
+  return lists.filter(list => !list.archived && !list.deletedAt)
 }
 
 export async function listCards(boardId, listId, signal) {
   const cards = await api(listPath(boardId, listId) + '/cards', { signal })
-  return cards.filter(card => !card.deletedAt).map(card => ({ ...card, listId }))
+  return cards.filter(card => !card.archived && !card.deletedAt).map(card => ({ ...card, listId }))
 }
 
 export async function boardCards(boardId, signal) {

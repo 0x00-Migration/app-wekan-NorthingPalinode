@@ -17,15 +17,41 @@ function route(url) {
   return url.pathname + url.search + url.hash
 }
 
-let destination = route(withoutReadyFlag(location.href))
+import { waitForAuth } from './dopame-wekan.js'
 
-appWindow.on('request', ({ kind, path }) => {
+let destination = route(withoutReadyFlag(location.href))
+let actionsInstalled = Promise.resolve()
+
+async function signalWindowReady(token) {
+  if (!token || !/^[A-Za-z0-9_-]{8,80}$/.test(token)) return
+  try {
+    await actionsInstalled
+    await waitForAuth(undefined, 30000).catch(() => {})
+    const deadline = Date.now() + 20000
+    while (Date.now() < deadline && !document.querySelector('.js-list, .js-add-board, #at-btn')) {
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    await fetch('/__dopame_window_ready?token=' + encodeURIComponent(token), { method: 'POST', cache: 'no-store' })
+  } catch {}
+}
+
+appWindow.on('request', async ({ kind, path, readyToken }) => {
   if (kind !== 'open-board' || typeof path !== 'string') return
   const target = withoutReadyFlag(path)
   if (target.origin !== location.origin || target.pathname === '/boot.html') return
   destination = route(target)
-  if (starting || target.href === withoutReadyFlag(location.href).href) return
-  navigate(destination)
+  if (readyToken) {
+    try { sessionStorage.setItem('dopame-ready-token', readyToken) } catch {}
+  }
+  if (starting) return
+  if (target.href !== withoutReadyFlag(location.href).href) {
+    await navigate(destination)
+  }
+  const token = readyToken || (() => { try { return sessionStorage.getItem('dopame-ready-token') } catch { return null } })()
+  if (token) {
+    try { sessionStorage.removeItem('dopame-ready-token') } catch {}
+    await signalWindowReady(token)
+  }
 })
 
 async function waitForDatabase() {
@@ -226,5 +252,12 @@ if (starting) {
     [['downloads', 'Downloads']], ['png', 'jpg', 'jpeg', 'gif', 'webp']
   )
   // Earlier desktop releases can still open WeKan without the action API.
-  import('acde:actions').then(({ actions }) => installActions(actions), () => {})
+  actionsInstalled = import('acde:actions').then(({ actions }) => installActions(actions), () => {})
+  try {
+    const savedToken = sessionStorage.getItem('dopame-ready-token')
+    if (savedToken) {
+      sessionStorage.removeItem('dopame-ready-token')
+      signalWindowReady(savedToken)
+    }
+  } catch {}
 }

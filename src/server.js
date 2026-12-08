@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, openSync, readSync } from 'node:fs'
-import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm, stat } from 'node:fs/promises'
+import { access, chmod, link, mkdir, mkdtemp, open, readFile, readlink, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
@@ -194,6 +194,26 @@ const ingress = createServer(async (incoming, response) => {
     const online = ready && !stopping && await socketReady(webSocket)
     response.writeHead(online ? 204 : 503, { 'Cache-Control': 'no-store' })
     return response.end()
+  }
+  if (pathname === '/__dopame_window_ready') {
+    const token = url.searchParams.get('token') || ''
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(token)) {
+      response.writeHead(400, { 'Cache-Control': 'no-store' })
+      return response.end()
+    }
+    const marker = join(runtime, 'ready-' + token)
+    if (incoming.method === 'POST') {
+      await mkdir(runtime, { recursive: true, mode: 0o700 })
+      await writeFile(marker, '1', { mode: 0o600 })
+      response.writeHead(204, { 'Cache-Control': 'no-store' })
+      return response.end()
+    }
+    if (incoming.method === 'GET') {
+      const ok = await access(marker).then(() => true, () => false)
+      if (ok) await rm(marker, { force: true }).catch(() => {})
+      response.writeHead(ok ? 204 : 404, { 'Cache-Control': 'no-store' })
+      return response.end()
+    }
   }
   const handoff = url.searchParams.has('dopame-ready')
   if (incoming.method === 'GET' && (pathname === '/' || handoff)) {
