@@ -104,12 +104,12 @@ function installBoardControls() {
       display: inline-flex; min-width: 36px; min-height: 32px;
       align-items: center; justify-content: center; position: relative; z-index: 1;
     }
-    #dopame-new-window, #dopame-board-tools, #dopame-card-inspector-button {
+    #dopame-new-window, #dopame-board-tools, #dopame-card-inspector-button, #dopame-image-button {
       color: inherit; font: inherit; border: 1px solid currentColor;
       border-radius: 4px; background: transparent; margin-inline: 4px;
       padding: 4px 9px; cursor: pointer; white-space: nowrap;
     }
-    #dopame-new-window:focus-visible, #dopame-board-tools:focus-visible, #dopame-card-inspector-button:focus-visible {
+    #dopame-new-window:focus-visible, #dopame-board-tools:focus-visible, #dopame-card-inspector-button:focus-visible, #dopame-image-button:focus-visible {
       outline: 2px solid currentColor; outline-offset: 1px;
     }
     #dopame-board-status { font-size: 12px; }
@@ -178,6 +178,8 @@ function installBoardControls() {
       currentTools.hidden = !currentBoardId()
       const inspector = document.getElementById('dopame-card-inspector-button')
       if (inspector) inspector.hidden = currentTools.hidden
+      const images = document.getElementById('dopame-image-button')
+      if (images) images.hidden = currentTools.hidden
       return
     }
     const button = document.createElement('button')
@@ -202,7 +204,13 @@ function installBoardControls() {
     inspector.textContent = 'Card details'
     inspector.hidden = !currentBoardId()
     inspector.addEventListener('click', () => openCardInspector(inspector))
-    header.prepend(tools, inspector, button, status)
+    const images = document.createElement('button')
+    images.type = 'button'
+    images.id = 'dopame-image-button'
+    images.textContent = 'Image attachments'
+    images.hidden = !currentBoardId()
+    images.addEventListener('click', () => openCardInspector(images, currentBoardId(), true))
+    header.prepend(tools, inspector, images, button, status)
   }
   let boardButtonsFrame
   const observer = new MutationObserver(() => {

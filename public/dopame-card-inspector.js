@@ -1,3 +1,4 @@
+import { openImageAttachments } from './dopame-image-attachments.js'
 import {
   api, boardCards, boardPath, cardDetailsPath, currentBoardId, entityId, navigate,
   pagePath, readBoard, readCard, sessionUser, setDue, text
@@ -96,7 +97,7 @@ function element(tag, value, attrs = {}) {
   return node
 }
 
-export function openCardInspector(focusBack, boardId = currentBoardId()) {
+export function openCardInspector(focusBack, boardId = currentBoardId(), imageMode = false) {
   const userId = sessionUser()
   if (!userId || !boardId || document.getElementById(dialogId)) return
   const dialog = element('dialog', undefined, { id: dialogId, 'aria-labelledby': dialogId + '-title' })
@@ -148,7 +149,16 @@ export function openCardInspector(focusBack, boardId = currentBoardId()) {
       await navigate(path)
     })
   })
+  const images = button('Add or preview image attachments', () => { void startImages() })
+  function startImages() {
+    return run(async () => {
+      const { board, card } = await details(boardId, select.value, signal)
+      checkContext()
+      await openImageAttachments(board, card, images)
+    })
+  }
   const close = button('Close card details', () => dialog.close())
+  select.parentElement.after(images)
   form.append(save, refresh, open)
   dialog.append(heading, close, status, form, summary)
   dialog.addEventListener('close', () => {
@@ -162,7 +172,7 @@ export function openCardInspector(focusBack, boardId = currentBoardId()) {
     select.disabled = !loaded || busy
     close.disabled = busy
     for (const node of Object.values(fields)) node.disabled = !select.value || busy
-    open.disabled = refresh.disabled = !select.value || busy
+    images.disabled = open.disabled = refresh.disabled = !select.value || busy
     save.disabled = !select.value || busy || uncertain
   }
   function render({ board, card, comments }) {
@@ -206,7 +216,7 @@ export function openCardInspector(focusBack, boardId = currentBoardId()) {
     for (const node of Object.values(fields)) node.value = ''
     uncertain = false
     summary.replaceChildren()
-    if (select.value) void readCurrent()
+    if (select.value) void (imageMode ? startImages() : readCurrent())
     else { status.textContent = 'Choose a card.'; controls() }
   })
   form.addEventListener('submit', event => {
@@ -234,6 +244,10 @@ export function openCardInspector(focusBack, boardId = currentBoardId()) {
     }
     loaded = true
     status.textContent = select.options.length > 1 ? 'Choose a card.' : 'No active cards on this board.'
+    const routeCard = location.pathname.split('/')[4]
+    if (routeCard && [...select.options].some(o => o.value === routeCard)) select.value = routeCard
     select.focus()
+  }).then(() => {
+    if (!signal.aborted && select.value) void (imageMode ? startImages() : readCurrent())
   })
 }
