@@ -1,3 +1,4 @@
+import { boardIsReady } from './dopame-window-ready.js'
 import { open } from 'acde:open'
 import appWindow from 'acde:window'
 import { installActions } from './dopame-actions.js'
@@ -17,22 +18,32 @@ function route(url) {
   return url.pathname + url.search + url.hash
 }
 
-import { waitForAuth } from './dopame-wekan.js'
-
 let destination = route(withoutReadyFlag(location.href))
-let actionsInstalled = Promise.resolve()
+let actionsInstalled = Promise.resolve(false)
 
-async function signalWindowReady(token) {
-  if (!token || !/^[A-Za-z0-9_-]{8,80}$/.test(token)) return
+async function signalWindowReady(token, board) {
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(token || '') || !board) return
   try {
-    await actionsInstalled
-    await waitForAuth(undefined, 30000).catch(() => {})
-    const deadline = Date.now() + 20000
-    while (Date.now() < deadline && !document.querySelector('.js-list, .js-add-board, #at-btn')) {
-      await new Promise(resolve => setTimeout(resolve, 200))
+    if (!await actionsInstalled) return
+    const until = Date.now() + 60000
+    while (Date.now() < until) {
+      const meteor = globalThis.Meteor || globalThis.Package?.meteor?.Meteor
+      const session = globalThis.Session || globalThis.Package?.session?.Session
+      const canvas = document.querySelector('.board-canvas')
+      if (boardIsReady({ expected: board, route: currentBoardId(), sessionBoard: session?.get('currentBoard'),
+        user: meteor?.userId?.(), loggingIn: meteor?.loggingIn?.(), canvas })) {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 2500)
+        try {
+          const res = await fetch('/__dopame_window_ready?token=' + encodeURIComponent(token),
+            { method: 'POST', cache: 'no-store', signal: controller.signal })
+          if (res.status === 204) return
+        } catch { /* The independent window's route may be in service takeover. */ }
+        finally { clearTimeout(timer) }
+      }
+      await new Promise(resolve => setTimeout(resolve, 250))
     }
-    await fetch('/__dopame_window_ready?token=' + encodeURIComponent(token), { method: 'POST', cache: 'no-store' })
-  } catch {}
+  } catch { /* The calling window reports an unconfirmed request on timeout. */ }
 }
 
 appWindow.on('request', async ({ kind, path, readyToken }) => {
@@ -40,17 +51,15 @@ appWindow.on('request', async ({ kind, path, readyToken }) => {
   const target = withoutReadyFlag(path)
   if (target.origin !== location.origin || target.pathname === '/boot.html') return
   destination = route(target)
-  if (readyToken) {
-    try { sessionStorage.setItem('dopame-ready-token', readyToken) } catch {}
+  const board = target.pathname.match(/^\/b\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1]
+  if (readyToken && board) {
+    try { sessionStorage.setItem('dopame-board-open', JSON.stringify({ token: readyToken, board })) } catch {}
   }
   if (starting) return
-  if (target.href !== withoutReadyFlag(location.href).href) {
-    await navigate(destination)
-  }
-  const token = readyToken || (() => { try { return sessionStorage.getItem('dopame-ready-token') } catch { return null } })()
-  if (token) {
-    try { sessionStorage.removeItem('dopame-ready-token') } catch {}
-    await signalWindowReady(token)
+  if (target.href !== withoutReadyFlag(location.href).href) await navigate(destination)
+  if (readyToken && board) {
+    await signalWindowReady(readyToken, board)
+    try { sessionStorage.removeItem('dopame-board-open') } catch {}
   }
 })
 
@@ -252,12 +261,15 @@ if (starting) {
     [['downloads', 'Downloads']], ['png', 'jpg', 'jpeg', 'gif', 'webp']
   )
   // Earlier desktop releases can still open WeKan without the action API.
-  actionsInstalled = import('acde:actions').then(({ actions }) => installActions(actions), () => {})
+  actionsInstalled = import('acde:actions').then(({ actions }) => {
+    installActions(actions)
+    return true
+  }).catch(() => false)
   try {
-    const savedToken = sessionStorage.getItem('dopame-ready-token')
-    if (savedToken) {
-      sessionStorage.removeItem('dopame-ready-token')
-      signalWindowReady(savedToken)
+    const saved = JSON.parse(sessionStorage.getItem('dopame-board-open') || 'null')
+    if (saved) {
+      sessionStorage.removeItem('dopame-board-open')
+      signalWindowReady(saved.token, saved.board)
     }
   } catch {}
 }

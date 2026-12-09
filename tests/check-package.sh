@@ -69,6 +69,7 @@ kill -0 "$secondary"
 kill -TERM "$secondary"
 wait "$secondary"
 secondary=
+python3 tests/check-handoff.py seed "$socket" "$profile/test-state.json"
 initial_inode=$(stat -c '%i' "$socket")
 rm -- "$socket"
 wait_ready "$socket"
@@ -84,6 +85,7 @@ ACDE_APP_DATA="$profile/data" ACDE_APP_SOCKETS="$profile/other-window" PORT=3000
 separate=$!
 other_socket="$profile/other-window/3000.sock"
 wait_ready "$other_socket"
+python3 tests/check-handoff.py peer "$other_socket" "$profile/test-state.json"
 kill -TERM "$pid"
 wait "$pid"
 pid=
@@ -93,6 +95,7 @@ if ! wait_ready "$other_socket"; then
 fi
 grep -Fq 'src="/dopame-bridge.js"' "$profile/ready.html"
 test -s "$profile/data/sqlite/wekan.sqlite"
+python3 tests/check-handoff.py takeover "$other_socket" "$profile/test-state.json"
 echo 'PASS an independently routed window takes over when the service-owning window closes'
 
 old_services=()
@@ -118,4 +121,5 @@ for old_service in "${old_services[@]}"; do
   [[ -z "$state" || "$state" == Z* ]]
 done
 test -s "$profile/data/sqlite/wekan.sqlite"
+python3 tests/check-handoff.py restart "$other_socket" "$profile/test-state.json"
 echo 'PASS SIGKILL stops both old services before a new owner opens the SQLite database'

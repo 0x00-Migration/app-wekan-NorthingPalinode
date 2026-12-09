@@ -1,3 +1,4 @@
+import { waitForReceipt } from './dopame-window-ready.js'
 import { open } from 'acde:open'
 import {
   api, boardCards, boardPath, cardDetailsPath, currentBoardId, entityId, listPath,
@@ -216,15 +217,7 @@ export function installActions(actions) {
     if (newWindow) {
       const readyToken = 'wk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
       await open('wekan', { kind: 'open-board', path, readyToken }, { newWindow: true })
-      const deadline = Date.now() + 90000
-      while (Date.now() < deadline) {
-        signal?.throwIfAborted()
-        try {
-          const res = await fetch('/__dopame_window_ready?token=' + encodeURIComponent(readyToken), { cache: 'no-store', signal })
-          if (res.status === 204) break
-        } catch {}
-        await new Promise(resolve => setTimeout(resolve, 350))
-      }
+      await waitForReceipt(readyToken, signal)
     } else {
       await navigate(path)
     }
