@@ -1,0 +1,209 @@
+{
+  "codeCommit": "680de77f88fa6cb65524dbb2669ea0325270a13f",
+  "builder": "1.2.3-ces.11",
+  "image": "dopameos-20261209-1-x86_64.qcow2",
+  "cases": [
+    {
+      "round": 1,
+      "width": "default",
+      "activation": "click",
+      "filtered": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "cb30fe81fb428d37ff551fd6dde8f36a42d0e641ae2521e574b522fed8c0f2a2"
+      },
+      "cleared": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "657eeb69f698546b59aed0d87594a1c75f2a0ec12b8d4bfcdc740f224978c477"
+      }
+    },
+    {
+      "round": 1,
+      "width": "default",
+      "activation": "Return",
+      "filtered": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "285fe87428d981b96df8c1db2a7d264d944bf6d8ec9cf1996fae7152fa564a25"
+      },
+      "cleared": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "c0648a844c486f8f72cfb7ccb73c9b101a29cb39c8b11cd16480d3ea2de5e6d9"
+      }
+    },
+    {
+      "round": 1,
+      "width": "default",
+      "activation": "space",
+      "filtered": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "85f73637cca00cfc9b45145bd9285d36831814fcbea2d951d6e44ff59f8ec88a"
+      },
+      "cleared": {
+        "window": "w4278190081",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "591c6497b5261e0a4ba19d82568601280119393f941447b463e5774bbba49d71"
+      }
+    },
+    {
+      "round": 2,
+      "width": "filled",
+      "activation": "click",
+      "filtered": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "ed3046e02ca5ceda50dd04ed42440443e61441e46838614ae41784871f716b2a"
+      },
+      "cleared": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "10b2b34a76bee532c5ed2c38f4bb347207bafdd4506469833372c2981355aeb6"
+      }
+    },
+    {
+      "round": 2,
+      "width": "filled",
+      "activation": "Return",
+      "filtered": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "010ff4bbfdea92f750508850ca495119b7020862cefa302d483131baad9f2fa1"
+      },
+      "cleared": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "0fa8bfd56b34f9ff8adf2eee5040bb040eb9c21fe51404b604012f462c5577a9"
+      }
+    },
+    {
+      "round": 2,
+      "width": "filled",
+      "activation": "space",
+      "filtered": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [],
+          "Done": [
+            "Focus"
+          ]
+        },
+        "fullSnapshotSHA256": "85f20873c0cdfeaa5100eb0439f7549da9ccf3c655c9556de4872213805629b8"
+      },
+      "cleared": {
+        "window": "w4278190083",
+        "lists": {
+          "Inbox": [
+            "Control"
+          ],
+          "Done": [
+            "Focus",
+            "Drop target"
+          ]
+        },
+        "fullSnapshotSHA256": "aa530b57ad0f94c02179d87e0b039f1992f6de8e8dacdb06767550d9f05ebe33"
+      }
+    }
+  ],
+  "realDopaFiltered": {
+    "window": "w4278190085",
+    "lists": {
+      "Inbox": [],
+      "Done": [
+        "Focus"
+      ]
+    },
+    "fullSnapshotSHA256": "bafa85c2502befc3197e63ffc044e3df78f3ec97eca642f548cf05e4b9b7e224"
+  },
+  "realDopaCleared": {
+    "window": "w4278190085",
+    "lists": {
+      "Inbox": [
+        "Control"
+      ],
+      "Done": [
+        "Focus",
+        "Drop target"
+      ]
+    },
+    "fullSnapshotSHA256": "0f87d9b2ebdc021027220c7c9662198177d5c7e80cfd73f2f06e5fdb998cd0ce"
+  },
+  "modelTools": {
+    "filter": {
+      "act": 7,
+      "look": 8,
+      "look_app": 3
+    },
+    "clear": {
+      "act": 1,
+      "look": 1
+    }
+  }
+}
