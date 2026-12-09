@@ -133,11 +133,11 @@ def details(round):
     ui(a,'button','Open card','key','Return');see(a,'region "卡片: Focus"')
 def attach(round):
     a=window();call('act',find(a,'region','卡片: Focus')[3],'scroll','2100');ui(a,'link','添加附件');ui(a,'button','Import from Downloads','key','Return');ui(a,'button','Select wekan-qa.png','key','Return');ui(a,'button','预览: wekan-qa.png','key','Return',t=30);see(a,'dialog "wekan-qa.png"');s=capture(f'r{round}-image-preview',a);assert 'img "wekan-qa.png"' in s;note(f'R{round} PASS image preview rendered.')
-def verify(round):
+def verify(round,after_reopen=True):
     a=window();find(a,'link','~Focus',('region','列表: Done'));find(a,'link','~Control',('region','列表: Inbox'))
-    ui(a,'button','Card details');ui(a,'combobox','Card','select','Focus — Done');s=see(a,f'Round {round} note');capture(f'r{round}-reopened-details',a)
+    ui(a,'button','Card details');ui(a,'combobox','Card','select','Focus — Done');s=see(a,f'Round {round} note');capture(f'r{round}-reopened-details' if after_reopen else f'r{round}-same-window-details',a)
     for item in ['Audit Label','2026-12-17','QA checklist','Verify the move',f'Round {round} note']:assert item in s,item
-    ui(a,'button','Open card','key','Return');call('act',find(a,'region','卡片: Focus')[3],'scroll','2100');ui(a,'button','预览: wekan-qa.png','key','Return');see(a,'dialog "wekan-qa.png"');note(f'R{round} PASS persisted labels, deadline, checklist, comment, card placement and image after close/reopen.')
+    ui(a,'button','Open card','key','Return');call('act',find(a,'region','卡片: Focus')[3],'scroll','2100');ui(a,'button','预览: wekan-qa.png','key','Return');see(a,'dialog "wekan-qa.png"');note(f'R{round} PASS labels, deadline, checklist, comment, card placement and image '+('after full app close/reopen.' if after_reopen else 'when reopening only the card and its preview.'))
 def close_preview(a):
     s=snap(a)
     if 'dialog "wekan-qa.png"' in s:
@@ -166,14 +166,25 @@ def wait_filter_snapshot(w,filtered,t=18):
             (evidence/'last-miss.txt').write_text(tree)
             raise AssertionError(f'filter state not observed: filtered={filtered}')
         time.sleep(.4)
-def filter_cards(a,round):
+def filter_cards(a,round,activation="click"):
+    if a!=window():raise AssertionError('Filter must be tested in the original window, not its peer')
     wait_filter_snapshot(a,False)
-    ui(a,'link','过滤');ui(a,'clickable','Audit Label')
+    arg=[] if activation=='click' else [activation]
+    op='click' if not arg else 'key'
+    ui(a,'button','Board filter',op,*arg);ui(a,'clickable','Audit Label')
     filtered=wait_filter_snapshot(a,True)
-    (evidence/f'r{round}-filtered.txt').write_text(filtered);note(f'R{round} PASS named regions retain only the tagged test card; both untagged controls hidden.')
-    ui(a,'link','清空过滤器|清除过滤器|Clear filters')
+    (evidence/f'r{round}-{activation}-filtered.txt').write_text(filtered)
+    ui(a,'button','Clear board filters',op,*arg)
     cleared=wait_filter_snapshot(a,False)
-    (evidence/f'r{round}-filter-cleared.txt').write_text(cleared)
+    (evidence/f'r{round}-{activation}-filter-cleared.txt').write_text(cleared)
+    note(f'R{round} PASS first window {a}, {activation}: only Focus matched; clearing restored both controls.')
+def filter_after_preview(a,round):
+    # Same w-id is required from preview all the way through the filter/clear.
+    assert a==window()
+    if round==2: winop(a,'fill')
+    for index,activation in enumerate(('click','Return','space')):
+        if index:verify(round,after_reopen=False)
+        see(a,'dialog "wekan-qa.png"');close_preview(a);filter_cards(a,round,activation)
 def reopen(round):
     a,b=window(),window('b')
     winop(b,'close');winop(a,'close')
@@ -198,8 +209,8 @@ if __name__=='__main__':
     call('open','wekan')
     for index in (1,2):
         sign(index);a=window();logout(a);signin(a,index)
-        setup(index);details(index);attach(index);close_preview(a)
-        filter_cards(a,index);reopen(index);verify(index)
+        setup(index);details(index);attach(index);filter_after_preview(a,index)
+        reopen(index);verify(index)
         if index==1:
             a=window();close_preview(a);logout(a)
     note('Completed both rounds; semantic snapshots and operation logs remain in the evidence directory.')

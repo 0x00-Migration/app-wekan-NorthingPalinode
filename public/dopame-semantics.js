@@ -1,3 +1,4 @@
+import { syncFilterControls } from './dopame-filter-controls.js'
 import { syncKeyboardDragControl } from './dopame-keyboard-drag.js'
 
 const controls = {
@@ -46,6 +47,7 @@ export function installSemantics() {
 
   function nameControls() {
     syncKeyboardDragControl()
+    syncFilterControls()
     for (const [selector, label] of Object.entries(controls)) {
       for (const node of document.querySelectorAll(selector)) {
         if (node.matches('a:not([href]), li, span') && !node.hasAttribute('role')) {
