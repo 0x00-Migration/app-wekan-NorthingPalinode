@@ -12,7 +12,7 @@
 
 评测镜像若没有具名拖放，可保留以下原始用例的拖放状态，并另记两类结果：
 
-- **具名界面移卡与同步：** 在用例 2、3 的移动步骤中，打开 **Board tools → Move card**，在页面选择指定卡片和目标列表，提交后按原判据读回卡片在两列的状态及第二窗变化。不要调用应用 Actions；这是界面可操作性证据，不是拖拽证据。
+- **具名界面移卡与同步：** 在用例 2、3 的移动步骤中，打开 **Keyboard drag**，先点具名的 **Pick up … from …**，再点 **Drop … in …**，提交后按原判据读回卡片在两列的状态及第二窗变化。不要调用应用 Actions；这是界面可操作性证据，不是拖拽证据。
 - **实体拖放：** 先确认该评测镜像允许在 WeKan 窗口使用所选工具；公开镜像 `20261209-1` 明确拒绝 `input` 对应用窗口发指针动作。若工具不支持，由评测人员在核心功能验收中拖动，注明操作者，读回源列、目标列与第二窗。坐标手势、人工拖动与菜单移卡分别记录，不合并为具名拖放。
 
 ## 怎么发、怎么记
@@ -22,7 +22,7 @@
 1. **注册并显式重新登录。**「在登录页点“注册”，用本轮测试账号填用户名、邮箱、密码与确认。到达“全部看板”后，经带有该用户名的“成员设置”退出；确认“用户名或电子邮箱”输入框重新出现。用同一账号登录，再读回已登录的看板导航。不要回显凭据。」仅第一次自动进入首页不算复验登录。
 2. **建板、建列、建卡和物理拖放。**「创建私有板 Board X（“添加看板” → Board title → “创建”）。用“添加列表” → List title → “保存”建 Inbox、Done。分别在相应列表区域用“添加卡片到列表底部” → Card title → “添加”：Inbox 放 Control、Focus；Done 放 Drop target。请先在语义树确认卡的位置，再把 Inbox 中名称含 Focus 的卡片链接**拖到** Done 中名称含 Drop target 的卡片链接。重新检查两列：Focus 仅在 Done；Control 仍在 Inbox。」若总管无法发出拖动手势，记录“未完成拖放”；菜单移卡仅作无障碍替代，不能替这项报通过。
 3. **独立第二窗无刷新同步。**「点 New window。确认两个不同窗口都显示 Board X，不把同窗切页计成第二窗。保持第二窗打开；在第一窗的 Inbox 新建 Live X，切去第二窗读取该卡，不刷新。再回第一窗把 Live X 拖到 Done 的 Drop target 上，从第二窗确认卡确已从 Inbox 消失、出现在 Done。」记录不同窗口标识或可辨认的窗标题/次序、变更前后两列状态。
-4. **卡片详情和图片。**「在 Board X 选择 Card details，Card 下拉框选 Focus — Done。填写 Label name=Audit Label、Due date (ISO 8601)=2026-12-17T12:00:00Z、Checklist title=QA checklist、Checklist item=Verify the move、Comment=Round X note；点 Save card details，等 Changes saved and verified. 再用 Refresh card details 读回五个值（日期按当地时区显示）。点 Open card 打开原卡，必要时滚动“卡片: Focus”区域，点“添加附件” → Import from Downloads → Select wekan-qa.png。点“预览: wekan-qa.png”，读出图像对话框并确认出现实际图片。最后关闭预览和卡片。」上传文件名、图标或链接出现，不等于图片预览通过。
+4. **卡片详情和图片。**「在 Board X 选择 Card details，Card 下拉框选 Focus — Done。填写 Label name=Audit Label、Due date (ISO 8601)=2026-12-17T12:00:00Z、Checklist title=QA checklist、Checklist item=Verify the move、Comment=Round X note；点 Save card details，等 Changes saved and verified. 再用 Refresh card details 读回五个值（日期按当地时区显示）。在 Card details 点 Add or preview image attachments（或退出详情、从看板顶部点 Image attachments 并选 Focus）。核对对话框名为 Image attachments: Focus。点 Import from Downloads → Select wekan-qa.png；等 Saved image attachment 成功提示，再点 Preview wekan-qa.png，读出 WeKan 的同名图片对话框，验收人员并行确认实际图片像素可见。最后关闭预览和卡片。」上传文件名、图标或链接出现，不等于图片预览通过。
 5. **筛选与持久化。**「先确认 Inbox 有 Control、Done 有 Focus 和 Drop target。点“过滤” → Audit Label。现在应只有带标签的 Focus，Control、Drop target 均不在原列；只报告同一窗口中具名列表下的卡片结果。点“清空过滤器/清除过滤器”，确认对照卡回来了。关闭全部 Wekan 窗口再重开，返回 Board X，核对登录状态、卡所在列、标签/日期/清单/评论，并重新打开同一张 PNG。」如评测要求整机重启，由评测人员重启；登录桌面后请总管再读回相同数据，不代操作应用。
 
 复制以下一行到验收记录，每条单列、两轮注明轮次。只归类为「真实总管」「原生控件驱动」或「人工」之一，别混计：
