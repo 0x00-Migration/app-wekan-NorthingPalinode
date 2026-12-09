@@ -7,7 +7,7 @@
     "build": "acdev build",
     "check": "acdev check",
     "stage": "bash scripts/stage-release.sh",
-    "test": "bun test tests/window-ready.test.mjs && bash tests/check-package.sh",
+    "test": "bun test tests/window-ready.test.mjs tests/card-inspector.test.mjs && bash tests/check-package.sh",
     "postinstall": "bash scripts/stage-release.sh"
   },
   "devDependencies": {

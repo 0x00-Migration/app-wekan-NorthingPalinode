@@ -2,6 +2,7 @@ import { boardIsReady } from './dopame-window-ready.js'
 import { open } from 'acde:open'
 import appWindow from 'acde:window'
 import { installActions } from './dopame-actions.js'
+import { openCardInspector } from './dopame-card-inspector.js'
 import { openBoardTools } from './dopame-board-tools.js'
 import { installSemantics } from './dopame-semantics.js'
 import { exposeFolderImport } from './dopame-folder-import.js'
@@ -103,12 +104,12 @@ function installBoardControls() {
       display: inline-flex; min-width: 36px; min-height: 32px;
       align-items: center; justify-content: center; position: relative; z-index: 1;
     }
-    #dopame-new-window, #dopame-board-tools {
+    #dopame-new-window, #dopame-board-tools, #dopame-card-inspector-button {
       color: inherit; font: inherit; border: 1px solid currentColor;
       border-radius: 4px; background: transparent; margin-inline: 4px;
       padding: 4px 9px; cursor: pointer; white-space: nowrap;
     }
-    #dopame-new-window:focus-visible, #dopame-board-tools:focus-visible {
+    #dopame-new-window:focus-visible, #dopame-board-tools:focus-visible, #dopame-card-inspector-button:focus-visible {
       outline: 2px solid currentColor; outline-offset: 1px;
     }
     #dopame-board-status { font-size: 12px; }
@@ -175,6 +176,8 @@ function installBoardControls() {
     const currentTools = document.getElementById('dopame-board-tools')
     if (currentTools) {
       currentTools.hidden = !currentBoardId()
+      const inspector = document.getElementById('dopame-card-inspector-button')
+      if (inspector) inspector.hidden = currentTools.hidden
       return
     }
     const button = document.createElement('button')
@@ -193,7 +196,13 @@ function installBoardControls() {
     const status = document.createElement('span')
     status.id = 'dopame-board-status'
     status.setAttribute('role', 'status')
-    header.prepend(tools, button, status)
+    const inspector = document.createElement('button')
+    inspector.type = 'button'
+    inspector.id = 'dopame-card-inspector-button'
+    inspector.textContent = 'Card details'
+    inspector.hidden = !currentBoardId()
+    inspector.addEventListener('click', () => openCardInspector(inspector))
+    header.prepend(tools, inspector, button, status)
   }
   let boardButtonsFrame
   const observer = new MutationObserver(() => {
