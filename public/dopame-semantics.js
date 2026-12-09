@@ -1,3 +1,5 @@
+import { syncKeyboardDragControl } from './dopame-keyboard-drag.js'
+
 const controls = {
   'li.js-add-board': 'Add Board',
   '.open-list-composer, .js-add-list-here': 'Add list',
@@ -43,6 +45,7 @@ export function installSemantics() {
   const fieldSelector = Object.keys(fields).join(', ')
 
   function nameControls() {
+    syncKeyboardDragControl()
     for (const [selector, label] of Object.entries(controls)) {
       for (const node of document.querySelectorAll(selector)) {
         if (node.matches('a:not([href]), li, span') && !node.hasAttribute('role')) {
