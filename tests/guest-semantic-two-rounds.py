@@ -62,7 +62,23 @@ def dismiss(w):
     rr=list(lines(snap(w)))
     f=next((r for r in rr if '[focused]' in r[4]),None)
     if f:call('act',f[3],'key','Escape')
-def winop(w,op):note(f'{w}: native window {op}');return call('act',w,op)
+def winop(w,op):
+    note(f'{w}: native window {op}')
+    try: return call('act',w,op)
+    except RuntimeError as exc:
+        if op!='close' or 'the page went away' not in str(exc): raise
+        # The renderer can disappear before the close command replies. Accept
+        # only an independently observed disappearance of this exact window;
+        # never replay a potentially mutating command.
+        until=time.monotonic()+5
+        while time.monotonic()<until:
+            try: remaining=windows()
+            except RuntimeError: remaining=None
+            if remaining is not None and w not in remaining:
+                note(f'{w}: close verified after renderer disconnected.')
+                return
+            time.sleep(.25)
+        raise
 def addlist(a,label):
     ui(a,'link|button','添加列表|Add List');ui(a,'textbox','List title','settext',label);ui(a,'button','保存|Save');see(a,'heading "'+label+'"');dismiss(a)
 def addcard(a,lst,label):
@@ -131,12 +147,33 @@ def close_preview(a):
         else:call('act',rows[start][3],'key','Escape')
         see(a,'dialog "wekan-qa.png"',absent=True)
     if 'region "卡片: Focus"' in snap(a):ui(a,'link','关闭卡片')
+def filter_snapshot_matches(tree,filtered):
+    # Never infer an item's absence from an empty, truncated, or different view.
+    if 'too many elements' in tree:
+        return False
+    inbox=('region','列表: Inbox'); done=('region','列表: Done')
+    if not all(locate(tree,role,name) for role,name in (inbox,done)):
+        return False
+    has=lambda label,scope:bool(locate(tree,'link','~'+label,scope))
+    return (has('Focus',done) and has('Control',inbox) == (not filtered)
+            and has('Drop target',done) == (not filtered))
+def wait_filter_snapshot(w,filtered,t=18):
+    end=time.monotonic()+t
+    while True:
+        tree=snap(w)
+        if filter_snapshot_matches(tree,filtered): return tree
+        if time.monotonic()>=end:
+            (evidence/'last-miss.txt').write_text(tree)
+            raise AssertionError(f'filter state not observed: filtered={filtered}')
+        time.sleep(.4)
 def filter_cards(a,round):
+    wait_filter_snapshot(a,False)
     ui(a,'link','过滤');ui(a,'clickable','Audit Label')
-    find(a,'link','~Focus',('region','列表: Done'));see(a,'下移卡片 Control',absent=True)
-    capture(f'r{round}-filtered',a);note(f'R{round} PASS filter removed untagged Control and retained tagged Focus.')
+    filtered=wait_filter_snapshot(a,True)
+    (evidence/f'r{round}-filtered.txt').write_text(filtered);note(f'R{round} PASS named regions retain only the tagged test card; both untagged controls hidden.')
     ui(a,'link','清空过滤器|清除过滤器|Clear filters')
-    find(a,'link','~Control',('region','列表: Inbox'));capture(f'r{round}-filter-cleared',a)
+    cleared=wait_filter_snapshot(a,False)
+    (evidence/f'r{round}-filter-cleared.txt').write_text(cleared)
 def reopen(round):
     a,b=window(),window('b')
     winop(b,'close');winop(a,'close')
