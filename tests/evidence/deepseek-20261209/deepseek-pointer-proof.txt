@@ -1,0 +1,3 @@
+265 act ok=1 moved the pointer to 131,380
+267 act ok=1 moved the pointer to 351,571
+269 input ok=0 这是桌面或 Dopame 应用的窗口, 有元素: 用 look 读元素, 用 act 按 ref 操作 (比看图省 token, 也更准); see 和 input 只给 look 里标 native 的原生程序窗口.; events=move
