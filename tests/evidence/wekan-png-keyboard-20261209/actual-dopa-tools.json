@@ -1,0 +1,226 @@
+[
+  {
+    "n": 2,
+    "id": 1,
+    "tool": "look",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 2,
+    "id": 2,
+    "tool": "look_app",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 2,
+    "id": 3,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "Keyboard drag"
+    ]
+  },
+  {
+    "n": 2,
+    "id": 4,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "Holding Lift",
+      "Drop Lift in Done"
+    ]
+  },
+  {
+    "n": 2,
+    "id": 5,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": []
+  },
+  {
+    "n": 2,
+    "id": 6,
+    "tool": "look_app",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 2,
+    "id": 7,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "Keyboard drag"
+    ]
+  },
+  {
+    "n": 2,
+    "id": 8,
+    "tool": "look_app",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 9,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 10,
+    "tool": "look_app",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 11,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 12,
+    "tool": "look_app",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 13,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 14,
+    "tool": "look_app",
+    "ok": 0,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 15,
+    "tool": "look",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 16,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "Image attachments",
+      "Focus"
+    ]
+  },
+  {
+    "n": 3,
+    "id": 17,
+    "tool": "look",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": [
+      "Image attachments",
+      "Focus",
+      "Import from Downloads"
+    ]
+  },
+  {
+    "n": 3,
+    "id": 18,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": []
+  },
+  {
+    "n": 3,
+    "id": 19,
+    "tool": "look",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": [
+      "Image attachments",
+      "Focus",
+      "Select wekan-qa.png"
+    ]
+  },
+  {
+    "n": 3,
+    "id": 20,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "Focus"
+    ]
+  },
+  {
+    "n": 3,
+    "id": 21,
+    "tool": "look",
+    "ok": 1,
+    "operations": [],
+    "visible_labels": [
+      "Image attachments",
+      "Focus",
+      "Saved image attachment: wekan-qa.png"
+    ]
+  },
+  {
+    "n": 3,
+    "id": 22,
+    "tool": "act",
+    "ok": 1,
+    "operations": [
+      "click"
+    ],
+    "visible_labels": [
+      "dialog \"wekan-qa.png\""
+    ]
+  }
+]

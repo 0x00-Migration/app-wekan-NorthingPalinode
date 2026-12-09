@@ -1,0 +1,3 @@
+Input file: 112 bytes 48 x 32 sha256 4fb9e17f641cfa3b0e4acd7317a6d8d91795502b63b1f8cf46a4e050e1db3707
+Screen: 1280 x 800 ; complete native-scale RGB matches (x,y): [(616, 403)]
+Fixture RGB counts: {'206ba4': 1536} screen counts: {'206ba4': 1536}

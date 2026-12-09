@@ -47,13 +47,13 @@
 ## 总管能操作
 图片入口固定在看板顶部 **Image attachments**，也可由 **Card details → Add or preview image attachments** 打开，不用找上游的折叠附件区。在 **Import from Downloads** 中点 **Select 文件名** 后，确认提示已保存；再点 **Preview 文件名** 验证保存后的图像。下载入口仅显示顶层不超过 32 MiB 的支持图片；其他位置用 **Choose image file**。
 
-**交给真实总管逐项操作**：[五条可直接发送的测试任务、前提和通过判据](tests/DOPA-UI-CHECKLIST.md)。五项使用同一组一次性数据，仅通过页面命名控件，不调用应用 Actions。跨列测试必须把源卡拖到目标列的参照卡，并在第二窗读回；**Board tools → Move card** 是菜单替代路径，不算拖放。点击 **New window** 只是发起开窗，必须读到两个不同窗口中的同一标题以及另窗未刷新时的卡片变化。附件要点开预览，筛选要检查对照卡确实消失、清除后回来。
+**交给真实总管逐项操作**：[五条可直接发送的测试任务、前提和通过判据](tests/DOPA-UI-CHECKLIST.md)。五项使用同一组一次性数据，仅通过页面命名控件，不调用应用 Actions。独立测实体拖放时，把源卡拖到目标列的参照卡，并在第二窗读回；**Board tools → Move card** 是菜单替代路径，不算拖放。点击 **New window** 只是发起开窗，必须读到两个不同窗口中的同一标题以及另窗未刷新时的卡片变化。附件要点开预览，筛选要检查对照卡确实消失、清除后回来。
 
 总管曾在一条单独的只读任务中按名称打开 **Board 2**，读回 **Inbox / Done**；那条指令没有要求注册、建卡、拖动或上传。两轮覆盖五项的[原生控件脚本记录](tests/TWO-ROUND-SEMANTICS.md)证明这些界面路径可操作，但不是大模型自主完成五项的记录，也不等于已得 +10。
 
 如果评测镜像的总管具名工具不提供拖放，请分别验证「界面移卡」和「实体拖放」：让总管通过 **Keyboard drag → Pick up … from … → Drop … in …** 完成移卡（也可用原 **Board tools → Move card**），再从目标列表和第二窗读回。这条路径只操作界面，不调用 Actions，但不能当作指针拖拽记录。公开镜像 `20261209-1` 的总管坐标工具明确拒绝操作 WeKan 窗口，评测人员可在应用核心验收中亲自拖拽；不要把此工具限制记成 WeKan 拖拽功能失效。
 
-**修复前真实总管复测：** [五项结果与证据边界](tests/DOPA-DEEPSEEK-VALIDATION.md)。
+**真实总管复测：** [修复后图片上传、预览与具名移卡](tests/DOPA-REPAIR-VALIDATION.md)；[修复前五项结果和实体拖拽限制](tests/DOPA-DEEPSEEK-VALIDATION.md)。
 
 ### 评测前置检查：总管连接与模型
 

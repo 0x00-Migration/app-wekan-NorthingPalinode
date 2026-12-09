@@ -1,0 +1,4 @@
+PASS full app close/reopen: keyboard-moved Lift in Done
+PASS independent direct pointer drag: Native probe Inbox -> Done; different matching board window observed without refresh: w4278190082 w4278190083
+PASS both transfer modes persisted after all Wekan windows closed and relaunched
+PASS previously uploaded PNG reopened in named real image dialog, no new import
