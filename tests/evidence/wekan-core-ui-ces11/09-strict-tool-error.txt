@@ -1,0 +1,3 @@
+Validation failed for tool "act":
+  - steps.0.action: expected one of ["click","double","right","hover","type","settext","key","scroll","focus","close","minimize","restore","maximize","topmost"]
+  - steps.1.action: expected one of ["click","double","right","hover","type","settext","key","scroll","fo…

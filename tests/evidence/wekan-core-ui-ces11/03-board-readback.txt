@@ -1,0 +1,11 @@
+window w4278190082
+- window "AuditBoard - Wekan" [app=wekan] [focused] [window] [w4278190082]
+  - navigation "全部看板" [w4278190082.4332]
+    - link "全部看板" [w4278190082.4336]
+    - heading "AuditBoard" [level=1] [w4278190082.4347]
+    - button "Board filter" [w4278190082.4623]
+    - region "列表: Inbox" [w4278190082.4849]
+      - link "上移卡片 下移卡片 Focus" [w4278190082.5124]
+      - link "上移卡片 下移卡片 Control" [w4278190082.6187]
+    - region "列表: Done" [w4278190082.4991]
+      - link "上移卡片 下移卡片 Drop target" [w4278190082.7250]

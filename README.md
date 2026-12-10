@@ -33,7 +33,7 @@
 第一轮创建测试板、列表和两张卡，并改一项看板设置。关掉全部窗口重开后，第二轮使用同一账号、看板和列表，先核对首轮卡片的位置、设置和详情，再添加一张新卡走第二轮拖动、双窗同步、详情、图片及筛选。观察同步时保持第二窗打开。
 
 1. **账号。** 新建本地账号，退出，再从 **Sign In** 登录。
-2. **建板、增删列表与卡片、拖卡及重开。** 点 **Add Board**，建立 `待处理`、`已验证` 与一个临时列。新建两张卡和一张临时卡，按下文[鼠标拖拽步骤](#用鼠标把卡片拖到另一列)把目标卡拖入 `已验证`；分别打开临时卡菜单（归档/删除）和临时列菜单（归档/删除），通过应用内弹层确认删除并核对已移除。关闭全部 WeKan 窗口后重新打开，确认保留的卡片仍在 `已验证` 且已删除项未恢复。无鼠标时可点看板顶部 **Keyboard drag**，按卡名和源列表点 **Pick up … from …**，再点 **Drop … in …**。系统确认保存后，再从目标列表及第二窗读回；**Cancel pickup** 或 Esc 可取消未提交的移动。该路径不替代实体指针拖拽验收。
+2. **建板、增删列表与卡片、拖卡及重开。** 点 **Add Board**，建立 `待处理`、`已验证` 与一个临时列。新建两张卡和一张临时卡，按下文[鼠标拖拽步骤](#用鼠标把卡片拖到另一列)把目标卡拖入 `已验证`；分别打开临时卡菜单（归档/删除）和临时列菜单（归档/删除），通过应用内弹层确认删除并核对已移除。关闭全部 WeKan 窗口后重新打开，确认保留的卡片仍在 `已验证` 且已删除项未恢复。无鼠标时可点看板顶部 **Keyboard drag**，按卡名和源列表点 **Pick up … from …**，再点 **Drop … in …**。在界面显示目标列表已保存后，再从目标列表及第二窗读回；**Cancel pickup** 或 Esc 可取消未提交的移动。该路径不替代实体指针拖拽验收。
 3. **双窗口同步。** 在看板顶部点 **New window**。在首窗创建或移动卡，再切到第二窗确认同一张卡已出现或换列。第二窗保持打开即可收到更新。
 4. **卡片详情。** 打开卡片，在 **Labels** 添加命名标签，设置截止日期，新建带条目的清单，发一条评论。在看板顶部点 **Image attachments** 并选卡，点击 **Import from Downloads** 或 **Choose image file** 上传 PNG/JPEG。确认显示保存成功后，点击 **Preview 文件名**，在原生图片预览窗确认实际图像可见；上游卡片中的原附件菜单也保留。关闭全部窗口再重开，逐项读回。
 5. **筛选。** 图片预览关闭后，留在原来的看板窗口。给其中一张卡加上命名标签，按看板工具栏的 **Board filter**，再选择该标签。确认命中卡保留、无标签的对照卡隐藏；按 **Clear board filters**，确认对照卡恢复。两个按钮支持鼠标及聚焦后的 Enter/空格；清除按钮只在已启用筛选时出现。它们使用原版看板的筛选状态，不是应用 Actions。
@@ -81,6 +81,20 @@ WeKan 本身不需要模型或额外服务。以下检查只用于「总管能�
 这是任何用户或总管都能点击的可见界面，不调用应用 Actions，不生成假鼠标事件。**物理拖动**仍是在卡片本体按住、拖到目标卡并松开；限定只准鼠标拖拽时，不要用这个入口替代，也不要据此认定总管获 +10。
 
 **本地复验（CES.11，1209-1 镜像，2026-12-10）**：真实总管使用 DeepSeek-V4.1-Flash，仅靠 14 次界面工具调用（look、look_app、act）完成上述“Done → Inbox”流程。确认前两个窗口的 Focus 均在 Done，确认后两个未刷新的窗口均从 Inbox 读回 Focus。相同包另测取消不移卡、别窗已移走时拒绝过期确认，以及原生指针双向拖放不回归。[总管工具记录](tests/evidence/wekan-named-move-ces11/dopa.log) · [两窗终态](tests/evidence/wekan-named-move-ces11/peers.txt) · [取消及冲突测试](tests/evidence/wekan-named-move-ces11/named.log) · [实体拖拽对照](tests/evidence/wekan-named-move-ces11/pointer.log)。此轮只验证可见移卡与同步，不代表总管实际连续完成了全部五项，也不代表官方确认 +10。
+
+### 评测员：移卡的两条测试要分开记
+
+| 测什么 | 如何验证 | 已有证据 |
+| --- | --- | --- |
+| 项目卡第 2 条的**实体鼠标拖拽** | 按住源卡本体，拖到另一列的目标卡并松开；另窗不刷新读回，关闭重开再查位置。 | [原生按住/移动/释放，双向读回](tests/evidence/wekan-named-move-ces11/pointer.log)、[重开与指针对照](tests/evidence/wekan-png-keyboard-20261209/reopen-and-pointer.txt)。不要用下面的按键或按钮冒充鼠标。 |
+| **总管只读页面、操作具名控件**的业务结果 | 给真实总管下面的任务，独立对照源、目标两列与另一窗，再全关重开。 | CES.11 / 1209-1、本地运行时 `29fde36`：[初态](tests/evidence/wekan-core-ui-ces11/03-board-readback.txt) → [两窗终态](tests/evidence/wekan-core-ui-ces11/04-peer-readback.txt) → [新窗口持久化](tests/evidence/wekan-core-ui-ces11/08-reopen-readback.txt)。如强制要求总管自身发出指针拖拽，[工具原始返回](tests/evidence/wekan-core-ui-ces11/09-strict-tool-error.txt)明确不支持 `drag`，不按通过记。 |
+
+**给总管的可复制任务**（使用含 Inbox、Done、Focus 的测试板）：
+> 在两个窗口打开同一块看板；仅用可见的具名界面控件，把 Inbox 的 Focus 移到 Done。先在源列找到卡，再用 Move card to another list，核对卡名、源列和目标列后确认。不用应用 Actions、脚本或坐标。请在两窗分别读回 Focus 的位置，不刷新；关闭全部窗口、重开同一看板后再读一次。报告你实际用的操作，不要把点击移卡说成鼠标拖拽。
+
+**不用鼠标或模型时**：在同一看板按 Tab（反向用 Shift+Tab）直到焦点到 **Keyboard drag**，Enter 打开。Tab 到 **Pick up Focus from Done**，Enter 拾起；Tab 到 **Drop Focus in Inbox**，Enter 落入目标列。两列时唯一目的地会自动获焦。界面显示 **Moved Focus to Inbox; destination verified.** 后 Enter 关闭。落下前 Esc 关闭，不移动卡；这条“拾起／落下”路径不需要走上方“确认移动”对话框。[纯按键、Esc 取消、跨窗读回和全关重开实测](tests/evidence/wekan-core-ui-ces11/keyboard-input.txt)。
+
+同一次真实总管从零验收还覆盖了注册及重登、[详情](tests/evidence/wekan-core-ui-ces11/05-details-readback.txt)、[PNG 实际预览](tests/evidence/wekan-core-ui-ces11/06-png-readback.txt)、[同窗标签筛选](tests/evidence/wekan-core-ui-ces11/07-filter-readback.txt)。[具名工具轨迹](tests/evidence/wekan-core-ui-ces11/dopa-tools.tsv)：8 个业务回合 144 次调用，另测严格拖拽 4 次，未使用应用 Actions。业务结果与严格拖拽分别报告；本模拟不认定官方 +10。
 
 ## 总管能调用
 

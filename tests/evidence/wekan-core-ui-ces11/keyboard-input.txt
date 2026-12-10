@@ -1,0 +1,27 @@
+Human-style VM keyboard check; not a Dopa turn. Window preparation and focus calibration excluded from move itself.
+w4278190080: link «AuditBoard» click
+w4278190080: button «New window» click
+independent w4278190080 Focus in Done
+independent w4278190082 Focus in Done
+physical keyboard tab
+physical keyboard ret
+physical keyboard esc
+independent w4278190080 Focus in Done
+independent w4278190082 Focus in Done
+PASS Escape canceled, no mutation.
+physical keyboard tab
+physical keyboard ret
+Visible pickups in tab order: Pick up Control from Inbox, Pick up Focus from Done, Pick up Drop target from Done
+physical keyboard tab
+physical keyboard ret
+physical keyboard ret
+physical keyboard ret
+independent w4278190080 Focus in Inbox
+independent w4278190082 Focus in Inbox
+PASS keyboard-only pickup/drop; no pointer, named click, application Action or database write by harness.
+
+Window closure is checked by the window list (closing can invalidate a page reference):
+Remaining windows at shutdown verification: ['w4278190082', 'w4278190081']
+PASS window list contains zero WeKan windows before new launch.
+w4278190084: link «AuditBoard» click
+PASS after full shutdown new window w4278190084 shows AuditBoard: Focus in Inbox; Drop target in Done. No re-login or data setup done.
