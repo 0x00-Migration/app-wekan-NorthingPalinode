@@ -26,16 +26,16 @@ const api = {board:currentBoardId, user:sessionUser, groups:boardCards, card:rea
 const make = (tag, value) => { const el = document.createElement(tag); el.textContent = value; return el }
 const button = (name, cb) => { const el=make('button',name); el.type='button'; el.onclick=cb; return el }
 
-function open(trigger) {
+function open(trigger, direct=false) {
   const board=api.board(), user=api.user()
   if (!board || !user || document.getElementById('dopame-keyboard-transfer')) return
-  const abort=new AbortController(), dialog=make('dialog',''), title=make('h2','Keyboard drag'), status=make('p','Loading cards…'), options=make('div','')
-  let groups=[], pick=null, busy=false
+  const abort=new AbortController(), dialog=make('dialog',''), title=make('h2',direct?'Move card to another list':'Keyboard drag'), status=make('p','Loading cards…'), options=make('div','')
+  let groups=[], pick=null, pending=null, busy=false
   dialog.id='dopame-keyboard-transfer'; title.id='dopame-keyboard-transfer-title'
   dialog.setAttribute('aria-labelledby', title.id);status.setAttribute('role','status')
   dialog.style.cssText='max-width:min(38rem,90vw);max-height:80vh;overflow:auto;padding:1rem;background:Canvas;color:CanvasText;border:1px solid currentColor;border-radius:8px'
-  const close=button('Close keyboard drag',()=>dialog.close())
-  const cancel=button('Cancel pickup',()=>{pick=null;render();status.textContent='Pickup cancelled. No card moved.';options.querySelector('button')?.focus()})
+  const close=button(direct?'Close move card':'Close keyboard drag',()=>dialog.close())
+  const cancel=button(direct?'Cancel move':'Cancel pickup',()=>{pick=null;pending=null;render();status.textContent='Pickup cancelled. No card moved.';options.querySelector('button')?.focus()})
   cancel.hidden=true
   const valid=()=>api.board()===board && api.user()===user
   const render=()=>{
@@ -45,22 +45,25 @@ function open(trigger) {
       for (const {list,cards} of groups) {
         if (list.linkedListId) continue
         options.append(make('h3',list.title))
-        for (const card of cards) options.append(button('Pick up '+card.title+' from '+list.title,()=>{
+        for (const card of cards) options.append(button((direct?'Move ':'Pick up ')+card.title+' from '+list.title,()=>{
           if (!valid()) {render();return}
-          pick={board,user,id:card._id,source:list._id,title:card.title}
+          pick={board,user,id:card._id,source:list._id,title:card.title,sourceName:list.title}
           render();status.textContent='Holding '+card.title+'. Choose a destination, or cancel.'
           options.querySelector('button')?.focus()
         }))
       }
     } else for (const {list} of groups) {
       if (list._id===pick.source || list.linkedListId) continue
-      const dest=button('Drop '+pick.title+' in '+list.title,async()=>{
+      if (pending && list._id!==pending) continue
+      const label=direct ? (pending?'Confirm move ':'Move ')+pick.title+' from '+pick.sourceName+' to '+list.title : 'Drop '+pick.title+' in '+list.title
+      const dest=button(label,async()=>{
         if (busy || !pick) return
+        if (direct && !pending) {pending=list._id;render();status.textContent='Review the source and destination, then confirm or cancel.';options.querySelector('button')?.focus();return}
         busy=true;const selected=pick
         for (const el of dialog.querySelectorAll('button')) el.disabled=true
         try {
           await dropPickedCard(selected,list._id,api,abort.signal)
-          pick=null;options.replaceChildren();cancel.hidden=true
+          pick=null;pending=null;options.replaceChildren();cancel.hidden=true
           status.textContent='Moved '+selected.title+' to '+list.title+'; destination verified.'
         } catch(error) {
           options.replaceChildren();cancel.hidden=true;status.textContent=error.message
@@ -71,7 +74,7 @@ function open(trigger) {
   }
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
   dialog.addEventListener('close',()=>{abort.abort();dialog.remove();if(trigger.isConnected)trigger.focus()},{once:true})
-  dialog.append(title,make('p','Pick up a card, then drop it into a different list. Use Tab and Enter or Space; Escape closes without starting a move.'),status,options,cancel,close)
+  dialog.append(title,make('p',direct?'Choose the card by its current list, choose a destination, then confirm. Cancel or Escape keeps the card in place.':'Pick up a card, then drop it into a different list. Use Tab and Enter or Space; Escape closes without starting a move.'),status,options,cancel,close)
   document.body.append(dialog);dialog.showModal()
   api.groups(board,abort.signal).then(data=>{
     if (!dialog.isConnected) return
@@ -91,4 +94,12 @@ export function syncKeyboardDragControl() {
     header.append(trigger)
   }
   if (trigger) trigger.hidden=!available
+  let direct=header.querySelector('#dopame-move-card-button')
+  if (!direct && available) {
+    direct=button('Move card to another list',()=>open(direct,true))
+    direct.id='dopame-move-card-button';direct.setAttribute('aria-haspopup','dialog')
+    direct.style.cssText=trigger.style.cssText
+    header.insertBefore(direct,trigger)
+  }
+  if(direct)direct.hidden=!available
 }

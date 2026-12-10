@@ -74,6 +74,14 @@ WeKan 本身不需要模型或额外服务。以下检查只用于「总管能�
 
 先在总管发送「只回复 READY，不用任何工具」。成功后打开 WeKan，再让总管只使用窗口控件读出登录页中一个输入框的名称，不输入数据。两项都通过才开始[五项正式界面用例](tests/DOPA-UI-CHECKLIST.md)。如果文字通过但读不到窗口控件，请记录镜像、窗口与工具报错；不要改用应用 Actions 来补记 +10。
 
+### 用界面将卡片移到另一列（不是鼠标拖拽）
+
+在当前看板点 **Move card to another list**。例如把 Done 的 Focus 移到 Inbox：依次点 **Move Focus from Done**、**Move Focus from Done to Inbox**，核对源列和目标列后点 **Confirm move Focus from Done to Inbox**。确认前点 **Cancel move** 或 Escape 不会写入。看到 **Moved Focus to Inbox; destination verified.** 后关掉对话框，在当前窗口及同看板另一个窗口独立检查 Focus 的位置。移卡前若另一个窗口已移走这张卡，旧选择会报过期，不覆盖新位置。
+
+这是任何用户或总管都能点击的可见界面，不调用应用 Actions，不生成假鼠标事件。**物理拖动**仍是在卡片本体按住、拖到目标卡并松开；限定只准鼠标拖拽时，不要用这个入口替代，也不要据此认定总管获 +10。
+
+**本地复验（CES.11，1209-1 镜像，2026-12-10）**：真实总管使用 DeepSeek-V4.1-Flash，仅靠 14 次界面工具调用（look、look_app、act）完成上述“Done → Inbox”流程。确认前两个窗口的 Focus 均在 Done，确认后两个未刷新的窗口均从 Inbox 读回 Focus。相同包另测取消不移卡、别窗已移走时拒绝过期确认，以及原生指针双向拖放不回归。[总管工具记录](tests/evidence/wekan-named-move-ces11/dopa.log) · [两窗终态](tests/evidence/wekan-named-move-ces11/peers.txt) · [取消及冲突测试](tests/evidence/wekan-named-move-ces11/named.log) · [实体拖拽对照](tests/evidence/wekan-named-move-ces11/pointer.log)。此轮只验证可见移卡与同步，不代表总管实际连续完成了全部五项，也不代表官方确认 +10。
+
 ## 总管能调用
 
 [动作声明](acde.config.jsonc) 包含参数、返回值和写入风险。动作使用当前 WeKan 会话和上游权限。正式调用与审批由评测桌面控制。以下示例中的 B、L1、L2、C、U 和 T 分别用前置动作返回的看板、两个列表、目标卡、对照卡和标签 ID 替换。

@@ -1,0 +1,4 @@
+Real desktop task submitted: CUSTOM
+turn 2 error 0 tool_count 14
+tools look,look_app,act,look_app,act,look_app,act,act,act,look_app,look_app,act,look,look
+Turn fields: agent,n,ms,ask,answer,error,done,tokens_in,tokens_out,tokens,executor,tainted

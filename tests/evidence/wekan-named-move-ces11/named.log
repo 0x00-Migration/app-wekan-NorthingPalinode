@@ -1,0 +1,25 @@
+w4278190082: link «Board 2» click
+w4278190082: button «New window» click
+w4278190082: button «Move card to another list» key
+w4278190082: button «Move Focus from Done» key
+w4278190082: button «Move Focus from Done to Inbox» key
+w4278190082: button «Cancel move» key
+w4278190082: button «Close move card» key
+PASS cancel: both windows still show Focus in Done
+w4278190082: button «Move card to another list» key
+w4278190082: button «Move Focus from Done» key
+w4278190082: button «Move Focus from Done to Inbox» key
+w4278190084: button «Move card to another list» key
+w4278190084: button «Move Focus from Done» key
+w4278190084: button «Move Focus from Done to Inbox» key
+w4278190084: button «Confirm move Focus from Done to Inbox» key
+w4278190084: button «Close move card» key
+w4278190082: button «Confirm move Focus from Done to Inbox» key
+w4278190082: button «Close move card» key
+PASS exact stale selection refused; both windows show Focus in Inbox
+w4278190082: button «Move card to another list» key
+w4278190082: button «Move Focus from Inbox» key
+w4278190082: button «Move Focus from Inbox to Done» key
+w4278190082: button «Confirm move Focus from Inbox to Done» key
+w4278190082: button «Close move card» key
+PASS confirmed move back and independent peer readback; fixture restored

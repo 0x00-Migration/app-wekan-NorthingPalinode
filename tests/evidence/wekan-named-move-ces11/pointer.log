@@ -1,0 +1,2 @@
+PASS native pointer drag Done -> Inbox; peer independently updated without refresh
+PASS native pointer drag Inbox -> Done; peer independently updated without refresh

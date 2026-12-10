@@ -1,0 +1,12 @@
+w4278190084
+      - region "列表: Inbox" [scrollable] [w4278190084.1227]
+        - link "上移卡片 下移卡片 Focus 2026-12-18 20:00 (还剩 8 天) 51 Audit Label QA checklist Verify the move 1" [w4278190084.9698]
+        - link "上移卡片 下移卡片 Control" [w4278190084.1235]
+      - region "列表: Done" [w4278190084.2263]
+        - link "上移卡片 下移卡片 Drop target" [w4278190084.3324]
+w4278190082
+      - region "列表: Inbox" [scrollable] [w4278190082.2145]
+        - link "上移卡片 下移卡片 Focus 2026-12-18 20:00 (还剩 8 天) 51 Audit Label QA checklist Verify the move 1" [w4278190082.9162]
+        - link "上移卡片 下移卡片 Control" [w4278190082.2153]
+      - region "列表: Done" [w4278190082.3198]
+        - link "上移卡片 下移卡片 Drop target" [w4278190082.4275]

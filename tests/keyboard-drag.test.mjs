@@ -10,3 +10,9 @@ for(const [reason,edit] of Object.entries({account:{user:()=> 'other'},board:{bo
 test('permission refusal or unverified destination is not success',async()=>{await assert.rejects(dropPickedCard(pick,'to',fixture({move:async()=>{throw Error('Forbidden')}}).api),/Forbidden/);await assert.rejects(dropPickedCard(pick,'to',fixture({move:async()=>({_id:'other'})}).api),/verified/)})
 
 test('cancelled move is never sent to the server',async()=>{const abort=new AbortController();abort.abort();const {api,calls}=fixture();await assert.rejects(dropPickedCard(pick,'to',api,abort.signal));assert.equal(calls.length,0)})
+
+test('a peer moving the selected card during the confirmation interval invalidates the selection',async()=>{
+  const {api,calls}=fixture({card:async()=>({_id:'card',boardId:'board',listId:'peer-destination'})})
+  await assert.rejects(dropPickedCard(pick,'to',api),/This card changed/)
+  assert.deepEqual(calls,[])
+})
