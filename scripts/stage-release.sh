@@ -3,7 +3,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version=13.37
-upstream_commit=b4d1da83d60a3aeae280f8a31df1feb59f775387
 digest=cc75de0121f7438d50ffe584427b4d77989126c1a36b2cb1ef1b107ea536185b
 file="wekan-$version-amd64.zip"
 
@@ -34,18 +33,6 @@ if [[ -f "$assets/$archive" && -f "$assets/$checksum" && -f "$assets/$stamp" &&
   fi
 fi
 
-# The source submodule is useful for Git checkouts. Packaging also works from
-# source archives using the pinned release ZIP and the tracked icon.
-if [[ ! -f upstream/.meteor/release && -e .git ]] && command -v git >/dev/null; then
-  if ! GIT_TERMINAL_PROMPT=0 timeout 60s git submodule update --init --depth 1 -- upstream; then
-    echo "Upstream source checkout unavailable; building from the verified release ZIP." >&2
-  fi
-fi
-if [[ -f upstream/.meteor/release && -e upstream/.git ]] &&
-   [[ $(git -C upstream rev-parse HEAD) != "$upstream_commit" ]]; then
-  echo "Upstream source is not at $upstream_commit; packaging uses the pinned release ZIP." >&2
-fi
-
 cache=${WEKAN_DOWNLOAD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/dopame-wekan}
 mkdir -p "$cache"
 cache=$(realpath "$cache")
@@ -60,7 +47,7 @@ trap cleanup EXIT
 if ! (cd "$cache" && printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status 2>/dev/null); then
   download=$(mktemp "$cache/.wekan-download.XXXXXXXX")
   curl --fail --silent --show-error --location --retry 3 --retry-all-errors --connect-timeout 15 \
-    "https://github.com/wekan/wekan/releases/download/v$version/$file" --output "$download"
+    "https://github.com/wekan/wekan/releases/download/v$version/$file?sha256=$digest&attempt=$(date +%s)" --output "$download"
   printf '%s  %s\n' "$digest" "$download" | sha256sum --check
   mv "$download" "$cache/$file"
   download=

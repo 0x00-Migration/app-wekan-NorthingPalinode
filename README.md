@@ -149,13 +149,12 @@ acdev action wekan read_wekan_card '{"cardId":"CARD_ID"}'
 Linux x86_64 构建机需要 Bun 1.4.5、acdev 1.2.3-ces.11、Python 3、curl、tar、gzip 和 util-linux（`flock`）。工具链版本、下载校验和和构建产物见 [GitHub Actions 工作流](.github/workflows/check.yml)。
 
 ```sh
-bun install --frozen-lockfile
-acdev check --platform linux
 acdev build
-bun run test
 ```
 
-- `bun install --frozen-lockfile` 的 `postinstall` 下载并校验固定版本的 WeKan 发行包，生成 `runtime-assets/`。再次安装会校验已有资源并复用。Git 检出时会尝试补齐上游子模块，从源码归档构建也只需要已校验的发行包和仓库中的图标。
+无需预先运行 `bun install`、初始化上游子模块或手工准备缓存。首次构建需要联网下载固定版本的 WeKan 13.37 Linux x64 ZIP，并验证 SHA-256；构建脚本自动适配和打入 Node、FerretDB、SQLite、原生库及界面资源。下载失败或校验失败会终止，不会输出缺依赖的成功包。后续构建可复用经校验的下载。构建机工具不是目标机依赖。
+
+- 可选验包：`acdev check --platform linux`、`acdev check .acde`。独立启动页 `dopame-launch.html` 进入同源后端 `/`，不占用根页面。
 - `.acde/` 是安装包目录。构建完成后运行 `bun run test`，可在临时目录验证冷启动、私有套接字、SQLite、打过补丁的客户端，以及关闭任一后端时的多窗接管。
 
 ## AI 工具

@@ -4,8 +4,8 @@
   "id": "wekan",
   "label": "WeKan",
   "icon": "assets/wekan-128.svg",
-  "entry": "/",
-  "framework": "none",
+  "entry": "dopame-launch.html",
+  "framework": "script",
   "size": [
     1260,
     860

@@ -49,9 +49,9 @@ jobs:
           "$install_dir/bin/acdev" --version | grep -Fx "$ACDEV_VERSION"
           echo "$install_dir/bin" >> "$GITHUB_PATH"
       - run: acdev --version
-      - run: bun install --frozen-lockfile
+      - name: Build from a pristine checkout without installing app dependencies
+        run: acdev build
       - run: acdev check --platform linux
-      - run: acdev build
       - run: acdev check .acde
       - run: bun run test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
