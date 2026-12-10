@@ -1,0 +1,3 @@
+PASS cold start: existing signed-in Board 2, Focus in Done, control in Inbox, label/checklist/comment retained without re-login or data setup.
+PASS existing PNG decodes after cold start.
+PASS cold start: duplicate review recomputed from persisted cards; all=2/4, cross=1/2.

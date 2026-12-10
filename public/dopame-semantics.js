@@ -1,3 +1,4 @@
+import { installCardFocusReturn } from './dopame-focus.js'
 import { syncFilterControls } from './dopame-filter-controls.js'
 import { syncKeyboardDragControl } from './dopame-keyboard-drag.js'
 
@@ -42,6 +43,7 @@ const fields = {
 }
 
 export function installSemantics() {
+  installCardFocusReturn()
   const controlSelector = Object.keys(controls).join(', ')
   const fieldSelector = Object.keys(fields).join(', ')
 

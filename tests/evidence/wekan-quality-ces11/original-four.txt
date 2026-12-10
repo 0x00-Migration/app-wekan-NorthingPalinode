@@ -1,0 +1,4 @@
+PASS selected list: 2 cards, individual missing fields rendered.
+PASS shift: checked Focus only, new due from preview independently reappeared in persisted checkpoint delta.
+PASS anonymous headings and labels present; no synthetic board/card/account names in untruncated tree.
+PASS restored board.

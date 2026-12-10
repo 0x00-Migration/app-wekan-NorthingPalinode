@@ -1,3 +1,4 @@
+import { restoreToolbar, focusCard } from './dopame-focus.js'
 // Public, user-initiated keyboard pick-up/drop. Never synthesizes pointer events.
 import { boardCards, currentBoardId, moveCard, readCard, sessionUser } from './dopame-wekan.js'
 
@@ -30,7 +31,7 @@ function open(trigger, direct=false) {
   const board=api.board(), user=api.user()
   if (!board || !user || document.getElementById('dopame-keyboard-transfer')) return
   const abort=new AbortController(), dialog=make('dialog',''), title=make('h2',direct?'Move card to another list':'Keyboard drag'), status=make('p','Loading cards…'), options=make('div','')
-  let groups=[], pick=null, pending=null, busy=false
+  let groups=[], pick=null, pending=null, movedId=null, busy=false
   dialog.id='dopame-keyboard-transfer'; title.id='dopame-keyboard-transfer-title'
   dialog.setAttribute('aria-labelledby', title.id);status.setAttribute('role','status')
   dialog.style.cssText='max-width:min(38rem,90vw);max-height:80vh;overflow:auto;padding:1rem;background:Canvas;color:CanvasText;border:1px solid currentColor;border-radius:8px'
@@ -63,6 +64,7 @@ function open(trigger, direct=false) {
         for (const el of dialog.querySelectorAll('button')) el.disabled=true
         try {
           await dropPickedCard(selected,list._id,api,abort.signal)
+          movedId=selected.id
           pick=null;pending=null;options.replaceChildren();cancel.hidden=true
           status.textContent='Moved '+selected.title+' to '+list.title+'; destination verified.'
         } catch(error) {
@@ -73,7 +75,7 @@ function open(trigger, direct=false) {
     }
   }
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
-  dialog.addEventListener('close',()=>{abort.abort();dialog.remove();if(trigger.isConnected)trigger.focus()},{once:true})
+  dialog.addEventListener('close',()=>{abort.abort();dialog.remove();if(!focusCard(board,user,movedId))restoreToolbar(trigger)},{once:true})
   dialog.append(title,make('p',direct?'Choose the card by its current list, choose a destination, then confirm. Cancel or Escape keeps the card in place.':'Pick up a card, then drop it into a different list. Use Tab and Enter or Space; Escape closes without starting a move.'),status,options,cancel,close)
   document.body.append(dialog);dialog.showModal()
   api.groups(board,abort.signal).then(data=>{

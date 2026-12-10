@@ -1,0 +1,1 @@
+PASS two groups/four candidate cards; cross-list one group/two; refresh discovers external-window addition. Both windows independently retained the originals.

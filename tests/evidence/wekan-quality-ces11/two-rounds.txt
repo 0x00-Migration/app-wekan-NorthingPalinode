@@ -1,0 +1,21 @@
+R1 PASS local signup without external email service.
+R1 PASS explicit sign in.
+R1 PASS physical drag Inbox → Done; peer observed both new card and move without refresh.
+R1 PASS image preview rendered.
+R1 PASS first window w4278190082, click: only Focus matched; clearing restored both controls.
+R1 PASS labels, deadline, checklist, comment, card placement and image when reopening only the card and its preview.
+R1 PASS first window w4278190082, Return: only Focus matched; clearing restored both controls.
+R1 PASS labels, deadline, checklist, comment, card placement and image when reopening only the card and its preview.
+R1 PASS first window w4278190082, space: only Focus matched; clearing restored both controls.
+R1 PASS labels, deadline, checklist, comment, card placement and image after full app close/reopen.
+R2 PASS local signup without external email service.
+R2 PASS explicit sign in.
+R2 PASS physical drag Inbox → Done; peer observed both new card and move without refresh.
+R2 PASS image preview rendered.
+R2 PASS first window w4278190085, click: only Focus matched; clearing restored both controls.
+R2 PASS labels, deadline, checklist, comment, card placement and image when reopening only the card and its preview.
+R2 PASS first window w4278190085, Return: only Focus matched; clearing restored both controls.
+R2 PASS labels, deadline, checklist, comment, card placement and image when reopening only the card and its preview.
+R2 PASS first window w4278190085, space: only Focus matched; clearing restored both controls.
+R2 PASS labels, deadline, checklist, comment, card placement and image after full app close/reopen.
+Completed both rounds; semantic snapshots and operation logs remain in the evidence directory.

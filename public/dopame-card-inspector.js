@@ -1,3 +1,4 @@
+import { restoreToolbar } from './dopame-focus.js'
 import { openImageAttachments } from './dopame-image-attachments.js'
 import {
   api, boardCards, boardPath, cardDetailsPath, currentBoardId, entityId, navigate,
@@ -164,7 +165,7 @@ export function openCardInspector(focusBack, boardId = currentBoardId(), imageMo
   dialog.addEventListener('close', () => {
     controller.abort()
     dialog.remove()
-    if (focusBack?.isConnected) focusBack.focus()
+    restoreToolbar(focusBack)
   }, { once: true })
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
 

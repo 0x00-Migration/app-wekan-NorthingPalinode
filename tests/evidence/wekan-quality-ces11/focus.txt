@@ -1,0 +1,2 @@
+toolbar close focus [('button', 'Card details')]
+native card close focus [('link', '上移卡片 下移卡片 Focus 2026-12-18 20:00 (还剩 8 天) 51 Audit Label QA checklist Verify the')]

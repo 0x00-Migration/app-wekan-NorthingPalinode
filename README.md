@@ -142,6 +142,15 @@ acdev action wekan read_wekan_card '{"cardId":"CARD_ID"}'
 | **Compare with checkpoint** 看板检查点对比 | 在交接时手动保存当前看板作为基准，逐项核对新增、移出、移列、改名和截止日期的前后值。上游 **Since your last visit** 列出自上次访问以来的活动。手动检查点可跨访问保留，打开看板不会推进基准。 | 保存检查点，移动一张卡并给另一张改日期，关闭应用重开。检查两项变化及卡片链接。一个账号在每块板上可保存一个本地检查点。 |
 | **Anonymous overview** 匿名看板概览 | 在上游统计之外提供共享窗口显示模式，用匿名列编号和汇总数字替换看板内容，并隐藏窗口标题中的看板名，避免在汇报中展示真实列名、卡名和成员。 | 用一块含实际标题与成员的测试板打开概览，核对统计，并确认窗口中的板名、列名、卡名和成员信息被隐藏。关闭后返回正常看板。概览只覆盖当前打开的窗口。 |
 
+### 第五项：Duplicate title review（重复任务复核）
+
+用途：交接项目时找出不同列表中可能被重复录入的任务，或检查同一列内的重名卡。它不复制、合并、改名或删除卡片。WeKan 的“复制卡片”、按关键词筛选和这里的**把相同规范名的卡分组**不是一件事。赛事新功能仍最多计四项；本项不把 +20 变为 +25。
+
+1. 打开当前私有看板 **Board tools → Duplicate title review**。在两个列表分别建 `Budget review`、`ＢＵＤＧＥＴ　ＲＥＶＩＥＷ`，在同一个列表再建 `Weekly notes`、`WEEKLY NOTES`。
+2. **All duplicate titles** 应有 2 组 4 张候选；选 **Across different lists only** 只剩第一组（2 张）。每条显示原列名、原始标题和指向具体卡的链接。唯一标题不出现。
+3. 另一个窗口新增/修改卡或改列名后，点 **Refresh duplicate review** 读取最新值；不是实时自动刷新。报告只读取当前账号可访问的当前板、活动非链接列表中的活动卡；不会搜索其他看板。卡片 ID 去重，列 ID 用于判断“不同列表”，不按可能重复或改名的列标题判断。
+4. 比较规则是 Unicode NFKC、首尾/连续空白统一、不区分大小写；**不是**语义相似度搜索，也不忽略标点或重音。相同规范名只是复核线索，并非可安全合并的证明。
+
 ## 与上游的差异
 
 基于赛事指定的 [WeKan v13.37](https://github.com/wekan/wekan/releases/tag/v13.37)，Meteor 3.6.1。上游子模块固定到 `b4d1da83d60a3aeae280f8a31df1feb59f775387`。[Star Hunter 项目卡](https://0x00.community/zh-CN/events/star-hunter/projects/#sh-025) · [MIT 许可证](LICENSE)
@@ -182,3 +191,5 @@ acdev build
 ## AI 工具
 
 - 使用 OpenAI Codex 开发适配层、打包脚本及验收测试。Node.js 与 FerretDB 许可证随包分发：[Node.js 26.13.1](https://github.com/nodejs/node/tree/v26.13.1) · [FerretDB v1.116.0](https://github.com/wekan/FerretDB/releases/tag/v1.116.0)。
+
+本地同一构建的[两轮核心清单、关机冷启动、附件校验、焦点与两窗重复检查记录](tests/evidence/wekan-quality-ces11/)使用合成数据。这里的实体拖拽是独立输入测试，不代表总管原生拖拽已通过。
