@@ -193,3 +193,5 @@ acdev build
 - 使用 OpenAI Codex 开发适配层、打包脚本及验收测试。Node.js 与 FerretDB 许可证随包分发：[Node.js 26.13.1](https://github.com/nodejs/node/tree/v26.13.1) · [FerretDB v1.116.0](https://github.com/wekan/FerretDB/releases/tag/v1.116.0)。
 
 本地同一构建的[两轮核心清单、关机冷启动、附件校验、焦点与两窗重复检查记录](tests/evidence/wekan-quality-ces11/)使用合成数据。这里的实体拖拽是独立输入测试，不代表总管原生拖拽已通过。
+
+遇到某列读取失败时，重复标题审查会显示不可用，不会把错误或部分结果报作零重复。恢复连接后按 **Refresh duplicate review** 重新读取。读取当前看板最多同时请求三列，不会读取链接看板的列。可运行 `node tests/bench-review.mjs` 复现固定延迟的 600 张卡片基准；该模拟耗时不是评测机成绩。[同条件黑盒复核协议](tests/BENCHMARK-COMMON.md)另列真实启动和跨窗口读回方法。

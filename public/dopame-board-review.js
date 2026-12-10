@@ -18,3 +18,20 @@ export function duplicateTitles(groups, boardId, crossListsOnly = false) {
   return [...buckets].filter(([,items]) => items.length>1 && (!crossListsOnly || new Set(items.map(x=>x.list._id)).size>1))
     .sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0]))
 }
+
+// Discard partial reads. A list may become inaccessible while the review is open.
+export async function readReviewLists(lists, boardId, read, current = () => true) {
+  const eligible = lists.filter(list => list?._id && !list.archived && !list.deletedAt &&
+    !list.linkedListId && (!list.boardId || list.boardId === boardId))
+  const result = Array(eligible.length)
+  let index = 0, failed = false
+  async function worker() {
+    while (!failed && current() && index < eligible.length) {
+      const at = index++, list = eligible[at]
+      try { result[at] = {list, cards: await read(list._id)} }
+      catch (err) { failed = true; throw err }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(3, eligible.length)}, worker))
+  return current() ? result : null
+}

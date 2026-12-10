@@ -35,3 +35,37 @@ test('renaming a list changes its display label but not cross-list membership or
  g[1].list.title='Renamed after handoff'
  assert.equal(duplicateTitles(g,'b',true)[0][1][1].list.title,'Renamed after handoff')
 })
+
+test('review reader bounds work to three, preserves list order and excludes out-of-scope lists before reading',async()=>{
+ const {readReviewLists}=await import('../public/dopame-board-review.js')
+ const rows=Array.from({length:12},(_,i)=>({_id:String(i),boardId:'b'}))
+ let pending=0,peak=0;const calls=[]
+ const out=await readReviewLists([...rows,{_id:'foreign',boardId:'private'},{_id:'archived',archived:true},{_id:'linked',linkedListId:'x'}],'b',async id=>{
+   calls.push(id);peak=Math.max(peak,++pending);await new Promise(done=>setTimeout(done,Number(id)%3+1));pending--;return [id]
+ })
+ assert.equal(peak,3);assert.deepEqual(calls,rows.map(l=>l._id));assert.deepEqual(out.map(r=>r.cards[0]),calls)
+})
+test('partial results never surface after denial or context switch; a fresh read succeeds',async()=>{
+ const {readReviewLists}=await import('../public/dopame-board-review.js')
+ const rows=Array.from({length:10},(_,i)=>({_id:String(i)})), calls=[]
+ await assert.rejects(readReviewLists(rows,'b',async id=>{calls.push(id);if(id==='0') throw Error('denied');await new Promise(r=>setTimeout(r,5));return []}),/denied/)
+ await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,3)
+ let current=true
+ assert.equal(await readReviewLists(rows,'b',async()=>{current=false;return []},()=>current),null)
+ assert.equal((await readReviewLists(rows,'b',async()=>[])).length,10)
+})
+
+test('real duplicate review controls keep failure distinct from zero and recover via Refresh',async()=>{
+ const {showDuplicateReview}=await import('../public/dopame-board-review-view.js')
+ const controls={}, status={}, content={append(){}}
+ const node=(tag,text)=>({textContent:text,append(){},replaceChildren(){},addEventListener(event,cb){this[event]=cb}})
+ const selectField=(parent,label)=>controls[label]=node()
+ const button=(label,click)=>controls[label]={click}
+ let refuse=true;const list={_id:'s',boardId:'b'}
+ await showDuplicateReview({board:{},boardId:'b',active:()=>true,content,status,selectField,element:node,button,
+   link:()=>node(),boardLists:async()=>[list],listCards:async()=>{if(refuse)throw Error('service offline');return []}})
+ const scope=controls['Duplicate scope'], retry=controls['Refresh duplicate review']
+ assert.equal(scope.disabled,true);assert.equal(retry.disabled,false);scope.change()
+ assert.match(status.textContent,/unavailable: service offline/);assert.doesNotMatch(status.textContent,/0 duplicate/)
+ refuse=false;await retry.click();assert.equal(scope.disabled,false);assert.match(status.textContent,/0 duplicate title groups/)
+})
