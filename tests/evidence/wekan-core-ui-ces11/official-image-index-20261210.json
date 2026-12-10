@@ -1,0 +1,86 @@
+{
+  "batch": "20261209-1",
+  "commit": "9f15a81430c51a421ab88c388d45bac244adf990",
+  "components": {
+    "acdes": {
+      "base": "https://dl.0x00.community/ces/acdes/ces-15/",
+      "commit": "91053d17ce03015b03817208d8846a1eac496555",
+      "libacde": {
+        "artifacts": {
+          "acdes-0.2.1-ces.15-aarch64-unknown-linux-gnu.tar.zst": "cf991a5b0d13ca6f2b2ecaf554085feb162ff72b3a377591603ed99654d5a0e7",
+          "acdes-0.2.1-ces.15-x86_64-unknown-linux-gnu.tar.zst": "c3f0ecc8aacdd2af3eea272fb932416fad58e97fc3c518e4ea0bcf4f72fe8a20"
+        },
+        "checksum": "d5762771c9c6674027f6e7c79215c0a8fd8b7552a5cfc1f538b3378e72608af4",
+        "name": "libacde",
+        "sdkCommit": "1042dcf8d2d371c398db6d2c7639cde3ab3d1197",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "version": "1.1.1-ces.7"
+      },
+      "sha256": {
+        "acdes-0.2.1-ces.15-aarch64-unknown-linux-gnu.tar.zst": "cf991a5b0d13ca6f2b2ecaf554085feb162ff72b3a377591603ed99654d5a0e7",
+        "acdes-0.2.1-ces.15-x86_64-unknown-linux-gnu.tar.zst": "c3f0ecc8aacdd2af3eea272fb932416fad58e97fc3c518e4ea0bcf4f72fe8a20"
+      },
+      "tag": "ces-15",
+      "version": "0.2.1-ces.15"
+    },
+    "acdev": {
+      "base": "https://dl.0x00.community/ces/acdev/ces-11/",
+      "commit": "55006a6c1d708aa7b5702c64e06cc5d907a95c1c",
+      "libacde": {
+        "artifacts": {
+          "acdevrt-aarch64-unknown-linux-gnu.tar.zst": "b49b617afe5d69cd9f6fcd65b2c5e66d447e5378af170a23a14eba9861f34309",
+          "acdevrt-x86_64-unknown-linux-gnu.tar.zst": "262e66029f655554a75e802e8af835e9e4037a65016f23978fec7db7b60e15f5"
+        },
+        "checksum": "d5762771c9c6674027f6e7c79215c0a8fd8b7552a5cfc1f538b3378e72608af4",
+        "name": "libacde",
+        "sdkCommit": "1042dcf8d2d371c398db6d2c7639cde3ab3d1197",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "version": "1.1.1-ces.7"
+      },
+      "sha256": {
+        "acdev-1.2.3-ces.11.tar.gz": "083df1238ed6107170ddaadd102c6d372e04c234d4682e3715339f6373008442",
+        "acdev-guest-1.2.3-ces.11.tar.gz": "2de12790f798c6fd5b28654e84aede46899183f38415ebe77f9abcb33fa3940f",
+        "acdevrt-aarch64-unknown-linux-gnu.tar.zst": "b49b617afe5d69cd9f6fcd65b2c5e66d447e5378af170a23a14eba9861f34309",
+        "acdevrt-x86_64-unknown-linux-gnu.tar.zst": "262e66029f655554a75e802e8af835e9e4037a65016f23978fec7db7b60e15f5",
+        "acdevtools-aarch64-unknown-linux-gnu.tar.zst": "15d9ff1b2ee0ce9642d0d53dcaa1bf44c7047d09434712359f3dda1c264ec979",
+        "acdevtools-x86_64-unknown-linux-gnu.tar.zst": "b7c9410c71001eb14b85d064e7a9758dfcbe6a06ec5dccd29ae9b13fece7f33c"
+      },
+      "tag": "ces-11",
+      "version": "1.2.3-ces.11"
+    },
+    "dopame": {
+      "commit": "f11b4e3dc99eddc3cde0695a5d474596cc557379",
+      "libacde": {
+        "commit": "b75bff061c6f6014d40fdcf92ea9a05364d847b4",
+        "repo": "https://github.com/0x00-Community/libacde.git"
+      },
+      "sourceDateEpoch": 1796720094,
+      "tag": "ces-3",
+      "tagObject": "034b77d3794e20d7a7579e3791a33ae0c7e39f72",
+      "version": "0.1.0"
+    },
+    "libacdeSdkCommit": "1042dcf8d2d371c398db6d2c7639cde3ab3d1197"
+  },
+  "images": {
+    "x86_64": {
+      "iso": {
+        "name": "dopameos-20261209-1-x86_64.iso",
+        "sha256": "17a594ddab2318d4df192a2ded8b3ed22e84da39a2b4a850d9cee9d8f6f517ca"
+      },
+      "qcow2": {
+        "name": "dopameos-20261209-1-x86_64.qcow2",
+        "sha256": "b164a0ac106c479fcbce5578fd23ffa011648acf1446ca1d28baf86ec68060a2"
+      }
+    },
+    "aarch64": {
+      "iso": {
+        "name": "dopameos-20261209-1-aarch64.iso",
+        "sha256": "83f5755c95db345f3f1948217a54633a0bb04654098fdd9a01408549545cbb2d"
+      },
+      "qcow2": {
+        "name": "dopameos-20261209-1-aarch64.qcow2",
+        "sha256": "efdc53fdad7b34f235704fd83b3f34557e36546499c778898790f0e242936c3e"
+      }
+    }
+  }
+}
