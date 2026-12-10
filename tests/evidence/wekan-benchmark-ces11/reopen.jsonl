@@ -1,0 +1,3 @@
+{"usable": true, "seconds": 7.71, "polls": 8, "regex": "^\\s*- heading \"\u5168\u90e8\u770b\u677f\"", "round": 1, "exit_code": 0}
+{"usable": true, "seconds": 6.16, "polls": 6, "regex": "^\\s*- heading \"\u5168\u90e8\u770b\u677f\"", "round": 2, "exit_code": 0}
+{"usable": true, "seconds": 5.75, "polls": 6, "regex": "^\\s*- heading \"\u5168\u90e8\u770b\u677f\"", "round": 3, "exit_code": 0}

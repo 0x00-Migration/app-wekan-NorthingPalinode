@@ -195,3 +195,5 @@ acdev build
 本地同一构建的[两轮核心清单、关机冷启动、附件校验、焦点与两窗重复检查记录](tests/evidence/wekan-quality-ces11/)使用合成数据。这里的实体拖拽是独立输入测试，不代表总管原生拖拽已通过。
 
 遇到某列读取失败时，重复标题审查会显示不可用，不会把错误或部分结果报作零重复。恢复连接后按 **Refresh duplicate review** 重新读取。读取当前看板最多同时请求三列，不会读取链接看板的列。可运行 `node tests/bench-review.mjs` 复现固定延迟的 600 张卡片基准；该模拟耗时不是评测机成绩。[同条件黑盒复核协议](tests/BENCHMARK-COMMON.md)另列真实启动和跨窗口读回方法。
+
+**Windows / WSL 构建位置：** 请把源码放在能保留 POSIX 权限的 Linux 文件系统（例如 WSL 发行版的主目录），在那里执行 `acdev build`，再复制成品。不要把官方 Linux 构建与直接在默认 `/mnt/e` 或 `/mnt/d` 的 DrvFs 上生成的包视为逐位相同：在本次复核中 36,186 个归档条目的文件字节、类型和链接目标相同，但权限位被 Windows 映射且首次暂存明显较慢。干净评测机验证的是保留 Linux 权限的成品。[最新双轮、整机冷启动与启动计时证据](tests/evidence/wekan-benchmark-ces11/README.md)。
