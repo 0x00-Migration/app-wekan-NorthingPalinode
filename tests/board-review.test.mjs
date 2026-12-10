@@ -47,9 +47,9 @@ test('review reader bounds work to three, preserves list order and excludes out-
 })
 test('partial results never surface after denial or context switch; a fresh read succeeds',async()=>{
  const {readReviewLists}=await import('../public/dopame-board-review.js')
- const rows=Array.from({length:10},(_,i)=>({_id:String(i)})), calls=[]
- await assert.rejects(readReviewLists(rows,'b',async id=>{calls.push(id);if(id==='0') throw Error('denied');await new Promise(r=>setTimeout(r,5));return []}),/denied/)
- await new Promise(r=>setTimeout(r,10));assert.equal(calls.length,3)
+ const rows=Array.from({length:10},(_,i)=>({_id:String(i)})), calls=[];let inflight=0
+ await assert.rejects(readReviewLists(rows,'b',async id=>{calls.push(id);if(id==='0') throw Error('denied');inflight++;await new Promise(r=>setTimeout(r,5));inflight--;return []}),/denied/)
+ assert.equal(inflight,0);assert.equal(calls.length,3)
  let current=true
  assert.equal(await readReviewLists(rows,'b',async()=>{current=false;return []},()=>current),null)
  assert.equal((await readReviewLists(rows,'b',async()=>[])).length,10)

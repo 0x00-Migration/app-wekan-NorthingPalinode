@@ -32,6 +32,9 @@ export async function readReviewLists(lists, boardId, read, current = () => true
       catch (err) { failed = true; throw err }
     }
   }
-  await Promise.all(Array.from({length: Math.min(3, eligible.length)}, worker))
+  // Finish already-started reads before exposing Retry, so rapid retries cannot stack workers.
+  const done = await Promise.allSettled(Array.from({length: Math.min(3, eligible.length)}, worker))
+  const error = done.find(result => result.status === 'rejected')
+  if (error) throw error.reason
   return current() ? result : null
 }
